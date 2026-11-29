@@ -489,7 +489,7 @@ F.ax.plot(r0_arr/RJ,
 F.ax.plot(r0_arr/RJ,
           Brho1_c,
           color='k',
-          linestyle=(4, (4, 4)),
+          linestyle=(0, (5, 5)),
           linewidth=1.75,
           label=r'$\delta B_{\rho_{\rm cs}}$')
 F.ax.plot(r0_arr/RJ,
@@ -501,7 +501,7 @@ F.ax.plot(r0_arr/RJ,
 F.ax.plot(r0_arr/RJ,
           Bz1_c,
           color='k',
-          linestyle=(2, (2, 2)),
+          linestyle=(0, (2, 2)),
           linewidth=1.75,
           label=r'$\delta B_{z_{\rm cs}}$')
 
@@ -532,7 +532,7 @@ F.ax.set_title(r'$z_{\rm cs}=0$ $R_{\rm J}$ | Midnight')
 legend = F.legend(ax_idx=0,
                   ncol=1, markerscale=1.0,
                   loc='upper right',
-                  handlelength=2.8,
+                  handlelength=2.2,
                   textcolor=False,
                   fontsize_scale=0.65,
                   handletextpad=0.4)
@@ -636,7 +636,7 @@ F.ax.plot(rho1_arr/RJ,
 F.ax.plot(rho1_arr/RJ,
           Brho2*1E+9,
           color=UC.red,
-          linestyle=(5, (5, 5)),
+          linestyle=(0, (5, 5)),
           linewidth=1.9,)
 F.ax.plot(rho1_arr/RJ,
           Bphi2*1E+9,
@@ -646,7 +646,7 @@ F.ax.plot(rho1_arr/RJ,
 F.ax.plot(rho1_arr/RJ,
           Bz2*1E+9,
           color=UC.red,
-          linestyle=(2, (2, 2)),
+          linestyle=(0, (2, 2)),
           linewidth=1.9,)
 
 # Con2020
@@ -658,7 +658,7 @@ F.ax.plot(rho1_arr/RJ,
 F.ax.plot(rho1_arr/RJ,
           Brho2_c,
           color='k',
-          linestyle=(4, (4, 4)),
+          linestyle=(0, (5, 5)),
           linewidth=1.75,
           label=r'$\delta B_{\rho_{\rm cs}}$')
 F.ax.plot(rho1_arr/RJ,
@@ -670,7 +670,7 @@ F.ax.plot(rho1_arr/RJ,
 F.ax.plot(rho1_arr/RJ,
           Bz2_c,
           color='k',
-          linestyle=(2, (2, 2)),
+          linestyle=(0, (2, 2)),
           linewidth=1.75,
           label=r'$\delta B_{z_{\rm cs}}$')
 
@@ -701,7 +701,7 @@ F.ax.set_title(r'$z_{\rm cs}=2.0$ $R_{\rm J}$ | Midnight')
 legend = F.legend(ax_idx=0,
                   ncol=1, markerscale=1.0,
                   loc='upper right',
-                  handlelength=2.8,
+                  handlelength=2.2,
                   textcolor=False,
                   fontsize_scale=0.65,
                   handletextpad=0.4)
@@ -788,22 +788,22 @@ F.set_yaxis(ax_idx=0,
 
 # FALCON
 F.ax.plot(MLT2, Brho3, linewidth=2.0, color=UC.red,
-          linestyle=(4, (4, 4)),)
+          linestyle=(0, (5, 5)),)
 F.ax.plot(MLT2, Bphi3, linewidth=2.0, color=UC.red,
-          linestyle=(2, (2, 2)),)
-F.ax.plot(MLT2, Bz3, linewidth=2.0, color=UC.red,
           linestyle='-.',)
+F.ax.plot(MLT2, Bz3, linewidth=2.0, color=UC.red,
+          linestyle=(0, (2, 2)),)
 print('Bz3 max MLT:', MLT2[np.argmax(Bz3)])
 
 # Con2020
 F.ax.axhline(y=Brho3_c, linewidth=2.0, color='k',
-             linestyle=(4, (4, 4)),
+             linestyle=(0, (5, 5)),
              label=r'$\delta B_{\rho_{\rm cs}}$')
 F.ax.axhline(y=Bphi3_c, linewidth=2.0, color='k',
-             linestyle=(2, (2, 2)),
+             linestyle='-.',
              label=r'$\delta B_{\varphi_{\rm cs}}$')
 F.ax.axhline(y=Bz3_c, linewidth=2.0, color='k',
-             linestyle='-.',
+             linestyle=(0, (2, 2)),
              label=r'$\delta B_{z_{\rm cs}}$')
 
 F.ax.fill_between([0, 100], [-200, 0],
@@ -834,7 +834,7 @@ F.ax.set_title(
 legend = F.legend(ax_idx=0,
                   ncol=3, markerscale=1.0,
                   bbox_to_anchor=(1.05, 1.0),
-                  handlelength=2.6,
+                  handlelength=2.3,
                   textcolor=False,
                   fontsize_scale=0.65,
                   handletextpad=0.4)

@@ -387,7 +387,10 @@ class CSField():
             # ============================================
             # Adding b_cross (Provan+ 2024)
             # ============================================
-            h_rho = 0.5*(1.0+math.tanh((rho_cs-20.0)/3.0))
+            if rho_cs < 45:
+                h_rho = 0.5*(1.0+math.tanh((rho_cs-20.0)/3.0))
+            else:
+                h_rho = 1.0
             b_phs = math.radians(self.MLTb*360.0/24.0)
             b_cross = self.b1*z_cs*(3*D**2-z_cs**2)/(2*D**3)*h_rho
             b_cross_rho = b_cross*math.cos(MLT_rad-b_phs)
@@ -429,13 +432,19 @@ class CSField():
             # ============================================
             # Adding b_cross (Provan+ 2024)
             # ============================================
-            h_rho = 0.5*(1.0+math.tanh((rho_cs-20.0)/3.0))
+            if rho_cs < 45:
+                h_rho = 0.5*(1.0+math.tanh((rho_cs-20.0)/3.0))
+            else:
+                h_rho = 1.0
             b_phs = math.radians(self.MLTb*360.0/24.0)
             b_cross = sgn*self.b1*h_rho
             b_cross_rho = b_cross*math.cos(MLT_rad-b_phs)
             b_cross_phi = -b_cross*math.sin(MLT_rad-b_phs)
             B_rho_cs += b_cross_rho   # [T]
             B_phi_cs += b_cross_phi   # [T]
+        else:
+            print('ELSE')
+            print('abs(z_cs):', abs(z_cs))
 
         return B_rho_cs, B_phi_cs, B_z_cs
 
