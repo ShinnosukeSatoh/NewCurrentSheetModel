@@ -347,6 +347,18 @@ class CSField():
         # Azimuthal current density [A m-1]
         i_phi = self.i_phi0+self.a0*math.cos(np.pi*(MLT-self.MLT0)/12.0)
 
+        # g_rho
+        g_rho = 1.0
+        if rho_cs < 30:
+            g_rho = 0.5*(1.0+math.tanh((rho_cs-3.3)/1.1))
+            g_rho = 0.5*(1.0+math.tanh((rho_cs-4.0)/2.0))
+
+        # h_rho
+        h_rho = 1.0
+        if rho_cs < 45:
+            # h_rho = 0.5*(1.0+math.tanh((rho_cs-20.0)/3.0))
+            h_rho = 0.5*(1.0+math.tanh((rho_cs-25.0)/5.0))
+
         sgn = np.sign(z_cs)
         if abs(z_cs) <= D:
             # ==========================================
@@ -376,10 +388,6 @@ class CSField():
             # ============================================
             # B_phi (1+tanh) (rho->0) (similar to Con2020)
             # ============================================
-            if rho_cs < 15:
-                g_rho = 0.5*(1.0+math.tanh((rho_cs-3.3)/1.1))
-            else:
-                g_rho = 1.0
             I_rho = I_rho0*g_rho
             B_phi_cs = z_cs*(3*D**2-z_cs**2)/(2*D**3)
             B_phi_cs *= -((MU0*I_rho)/(2*np.pi*rho_cs*RJ))  # [T]
@@ -387,10 +395,6 @@ class CSField():
             # ============================================
             # Adding b_cross (Provan+ 2024)
             # ============================================
-            if rho_cs < 45:
-                h_rho = 0.5*(1.0+math.tanh((rho_cs-20.0)/3.0))
-            else:
-                h_rho = 1.0
             b_phs = math.radians(self.MLTb*360.0/24.0)
             b_cross = self.b1*z_cs*(3*D**2-z_cs**2)/(2*D**3)*h_rho
             b_cross_rho = b_cross*math.cos(MLT_rad-b_phs)
@@ -422,20 +426,12 @@ class CSField():
             # ============================================
             # B_phi (1+tanh) (rho->0) (similar to Con2020)
             # ============================================
-            if rho_cs < 15:
-                g_rho = 0.5*(1.0+math.tanh((rho_cs-3.3)/1.1))
-            else:
-                g_rho = 1.0
             I_rho = I_rho0*g_rho
             B_phi_cs = -sgn*((MU0*I_rho)/(2*np.pi*rho_cs*RJ))  # [T]
 
             # ============================================
             # Adding b_cross (Provan+ 2024)
             # ============================================
-            if rho_cs < 45:
-                h_rho = 0.5*(1.0+math.tanh((rho_cs-20.0)/3.0))
-            else:
-                h_rho = 1.0
             b_phs = math.radians(self.MLTb*360.0/24.0)
             b_cross = sgn*self.b1*h_rho
             b_cross_rho = b_cross*math.cos(MLT_rad-b_phs)
