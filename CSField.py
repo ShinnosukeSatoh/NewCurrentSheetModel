@@ -350,7 +350,7 @@ class CSField():
         # g_rho
         g_rho = 1.0
         if rho_cs < 30:
-            g_rho = 0.5*(1.0+math.tanh((rho_cs-3.3)/1.1))
+            # g_rho = 0.5*(1.0+math.tanh((rho_cs-3.3)/1.1))
             g_rho = 0.5*(1.0+math.tanh((rho_cs-4.0)/2.0))
 
         # h_rho
@@ -358,6 +358,7 @@ class CSField():
         if rho_cs < 45:
             # h_rho = 0.5*(1.0+math.tanh((rho_cs-20.0)/3.0))
             h_rho = 0.5*(1.0+math.tanh((rho_cs-25.0)/5.0))
+        h_rho = g_rho
 
         sgn = np.sign(z_cs)
         if abs(z_cs) <= D:

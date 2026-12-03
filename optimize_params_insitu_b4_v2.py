@@ -445,7 +445,7 @@ def calc_toroidal(
                 (dBphi_cs[in_30rj:in_5rj]-dBphi2_cs[in_30rj:in_5rj])**2
             )
             # + np.sum(
-            #     (dBphi_cs[out_5rj:out_30rj]-dBphi2_cs[out_5rj:out_30rj])**2
+            #    (dBphi_cs[out_5rj:out_30rj]-dBphi2_cs[out_5rj:out_30rj])**2
             # )
         )/(in_num)
     )
@@ -665,21 +665,21 @@ if __name__ == '__main__':
                76, 77, 78, 79, 80]
     parallel = 5
 
-    a0 = 0.0  # 3.74425873E-6  # 3.46781481E-6 (b5_2)
-    MLT0 = 0.0  # 0.48281039  # 0.52113394 (b5_2)
-    a1 = 0.0  # 15.08429881  # 18.34895438 (b5_2)
-    MLT1 = 0.0  # 20.6836  # 20.0143857 (b5_2)
-    b1_arr = 4.2518  # 4.66 (Cowley+2025)
-    MLTb = -0.2086
+    a0 = 2.49359448E-6  # 3.74425873E-6  # 3.46781481E-6 (b5_2)
+    MLT0 = 0.73998805  # 0.48281039  # 0.52113394 (b5_2)
+    a1 = 28.06137139  # 15.08429881  # 18.34895438 (b5_2)
+    MLT1 = 19.1938  # 20.6836  # 20.0143857 (b5_2)
+    b1_arr = 4.04277  # 4.2518  # 4.66 (Cowley+2025)
+    MLTb = -0.1678  # -0.2086
     i_phi0_arr = np.linspace(30.0, 64.0, 102)*1E-6   # 5.2E-5
     s = 20
     I_rho0_arr = s*np.sinh(
-        np.linspace(np.arcsinh(-30/s), np.arcsinh(70/s), 104)
+        np.linspace(np.arcsinh(-30/s), np.arcsinh(50/s), 104)
     )
     print('i_phi0 [10^-5]:', i_phi0_arr[0]*1E+5, i_phi0_arr[-1]*1E+5)
     print('I_rho0:', I_rho0_arr[0], I_rho0_arr[-1])
 
-    savedir = 'results/insitu_fit_b5_3_v2_36rj/result_'
+    savedir = 'results/insitu_fit_a0_a1_b5_3_v2_36rj/result_'
     save_arr = np.zeros((len(PJ_list), 7))
     start = time.time()
     for i in range(len(PJ_list)):
