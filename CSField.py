@@ -339,7 +339,16 @@ class CSField():
         # Scale height of the current sheet [RJ]s
         D = self.D*(1.0+self.b2*math.cos(np.pi*(MLT-18.0)/12.0))
 
-        MLT_rad = 2*np.pi*(MLT)/24.0    # [rad]
+        # MLT_rad = 2*np.pi*(MLT)/24.0    # [rad]
+
+        # b_cross 用の LT 角：CS 軸から見た探査機の方位を太陽基準で測る
+        # （MLT は JSO の探査機の LT。軸から遠い場所では 2*pi*MLT/24 と一致する）
+        x3, y3, _ = self.R_cs_2_sys3() @ np.array(
+            [rho_cs*math.cos(phi_cs), rho_cs*math.sin(phi_cs), z_cs])
+        phi_sun = math.atan2(y3, x3) - (MLT-12.0)*np.pi/12.0   # 太陽の SIII 経度
+        s_cs = self.R_sys3_2_cs() @ np.array(
+            [math.cos(phi_sun), math.sin(phi_sun), 0.0])       # 太陽方向（CS 座標）
+        MLT_rad = phi_cs - math.atan2(s_cs[1], s_cs[0]) + np.pi
 
         # Radial current density [A]
         I_rho0 = self.I_rho0+self.a1*math.cos(np.pi*(MLT-self.MLT1)/12.0)
@@ -351,9 +360,9 @@ class CSField():
         g_rho = 1.0
         if rho_cs < 30:
             # g_rho = 0.5*(1.0+math.tanh((rho_cs-3.3)/1.1))
-            g_rho = 0.5*(1.0+math.tanh((rho_cs-4.0)/2.0))
+            g_rho = 0.5*(1.0+math.tanh((rho_cs-2.0)/0.5))
 
-        # h_rho
+        g_rho = 1.0
         h_rho = 1.0
 
         sgn = np.sign(z_cs)

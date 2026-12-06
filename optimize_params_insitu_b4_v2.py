@@ -670,21 +670,21 @@ if __name__ == '__main__':
                81, 82, 83]
     parallel = 5
 
-    a0 = 2.53538682E-6  # 2.49243517E-6  # 3.46781481E-6 (b5_2)
-    MLT0 = 0.65635944  # 0.72003417  # 0.52113394 (b5_2)
-    a1 = 28.47407942  # 28.45771907  # 18.34895438 (b5_2)
-    MLT1 = 19.1957  # 19.1941  # 20.0143857 (b5_2)
+    a0 = 2.53538682E-6  # 2.53538682E-6 (b5_3) # 3.46781481E-6 (b5_2)
+    MLT0 = 0.65635944  # 0.65635944 (b5_3)  # 0.52113394 (b5_2)
+    a1 = 27.30306954  # 27.47942163 (b5_3) # 18.34895438 (b5_2)
+    MLT1 = 19.1074  # 19.1211 (b5_3) # 20.0143857 (b5_2)
     b1_arr = 4.04277  # 4.66 (Cowley+2025)
     MLTb = -0.1678
     i_phi0_arr = np.linspace(30.0, 64.0, 102)*1E-6   # 5.2E-5
     s = 20
     I_rho0_arr = s*np.sinh(
-        np.linspace(np.arcsinh(-30/s), np.arcsinh(50/s), 104)
+        np.linspace(np.arcsinh(-25/s), np.arcsinh(50/s), 104)
     )
     print('i_phi0 [10^-5]:', i_phi0_arr[0]*1E+5, i_phi0_arr[-1]*1E+5)
     print('I_rho0:', I_rho0_arr[0], I_rho0_arr[-1])
 
-    savedir = 'results/insitu_fit_a0_a1_b5_3_v2_36rj/result_'
+    savedir = 'results/insitu_fit_a0_a1_b5_4_v2_36rj/result_'
     save_arr = np.zeros((len(PJ_list), 7))
     start = time.time()
     for i in range(len(PJ_list)):
