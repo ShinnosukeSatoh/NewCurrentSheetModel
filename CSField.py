@@ -38,19 +38,19 @@ class CSField():
             phi_d_deg=155.8,
             c1=5.0,         # 5.0
             c2=14.0,        # 14.0
-            c3=40.0,        # 46.0
+            c3=40.0,        # 46.0 (b5 4 v2)
             c4=99.0,        #
             w1=-0.06,       # -0.06
             w2=1.39,        # 1.39
-            w3=-0.84,       # -0.82
+            w3=-0.84,       # -0.82 (b5 4 v2)
             w4=0,           #
             a0=0.0,         #
             MLT0=0.0,
             a1=0.0,
             MLT1=0.0,
             b1=4.04277,
-            b2=0.1,         # 0.0 or 0.25
             MLTb=-0.1678,
+            d_D=0.0,
     ):
         """
         Args:
@@ -95,11 +95,13 @@ class CSField():
         self.a1 = a1*(1E+6)              # Amplitude of the MLT periodocity
         self.MLT1 = MLT1                 # Phase MLT [hr]
         self.b1 = b1*1E-9                # Additional constant to b_phi [T]
-        self.b2 = b2                     #
         self.MLTb = MLTb                 # Phase MLT [hr]
+        self.d_D = d_D                   # Thickness fluctuation
 
         self.c_k_list = [c1, c2, c3]
         self.w_k_list = [w1, w2, w3]
+
+        self.p5_test = False
 
     def R_sys3_2_cs(
             self,
@@ -337,7 +339,7 @@ class CSField():
             tuple: B1 vector (B_rho, B_phi, B_Z) [T]
         """
         # Scale height of the current sheet [RJ]s
-        D = self.D*(1.0+self.b2*math.cos(np.pi*(MLT-18.0)/12.0))
+        D = self.D
 
         # MLT_rad = 2*np.pi*(MLT)/24.0    # [rad]
 
@@ -355,6 +357,8 @@ class CSField():
 
         # Azimuthal current density [A m-1]
         i_phi = self.i_phi0+self.a0*math.cos(np.pi*(MLT-self.MLT0)/12.0)
+        if self.p5_test:
+            i_phi = self.i_phi0*(1.0+0.17*math.cos(np.pi*(MLT-21.0)/12.0))
 
         # g_rho
         g_rho = 1.0
