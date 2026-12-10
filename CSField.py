@@ -31,9 +31,9 @@ class CSField():
 
     def config(
             self,
-            I_rho0=11.659807405708417,     # 8.29512904,
-            i_phi0=4.92004346776141E-5,   # 4.84800493E-5,
-            D=3.3*math.sqrt(5/3),          # 2.5 or 3.6
+            I_rho0=11.820639628697961,    # 8.29512904,
+            i_phi0=5.122434194638976E-5,  # 4.84800493E-5,
+            D=3.6*math.sqrt(5/3),         # 3.3 (b5 5 v2) or 3.6 (b5 6 v2)
             theta_d_deg=9.3,
             phi_d_deg=155.8,
             c1=5.0,         # 5.0
@@ -42,7 +42,7 @@ class CSField():
             c4=99.0,        #
             w1=-0.06,       # -0.06
             w2=1.39,        # 1.39
-            w3=-0.84,       # -0.82 (b5 4 v2)
+            w3=-0.80,       # -0.80 (b5 6 v2) or -0.84 (b5 5 v2)
             w4=0,           #
             a0=0.0,         #
             MLT0=0.0,
@@ -341,8 +341,6 @@ class CSField():
         # Scale height of the current sheet [RJ]s
         D = self.D
 
-        # MLT_rad = 2*np.pi*(MLT)/24.0    # [rad]
-
         # b_cross 用の LT 角：CS 軸から見た探査機の方位を太陽基準で測る
         # （MLT は JSO の探査機の LT。軸から遠い場所では 2*pi*MLT/24 と一致する）
         x3, y3, _ = self.R_cs_2_sys3() @ np.array(
@@ -357,17 +355,6 @@ class CSField():
 
         # Azimuthal current density [A m-1]
         i_phi = self.i_phi0+self.a0*math.cos(np.pi*(MLT-self.MLT0)/12.0)
-        if self.p5_test:
-            i_phi = self.i_phi0*(1.0+0.17*math.cos(np.pi*(MLT-21.0)/12.0))
-
-        # g_rho
-        g_rho = 1.0
-        if rho_cs < 30:
-            # g_rho = 0.5*(1.0+math.tanh((rho_cs-3.3)/1.1))
-            g_rho = 0.5*(1.0+math.tanh((rho_cs-2.0)/0.5))
-
-        g_rho = 1.0
-        h_rho = 1.0
 
         sgn = np.sign(z_cs)
         if abs(z_cs) <= D:
@@ -398,7 +385,7 @@ class CSField():
             # ============================================
             # B_phi (1+tanh) (rho->0) (similar to Con2020)
             # ============================================
-            I_rho = I_rho0*g_rho
+            I_rho = I_rho0
             B_phi_cs = z_cs*(3*D**2-z_cs**2)/(2*D**3)
             B_phi_cs *= -((MU0*I_rho)/(2*np.pi*rho_cs*RJ))  # [T]
 
@@ -406,7 +393,7 @@ class CSField():
             # Adding b_cross (Provan+ 2024)
             # ============================================
             b_phs = math.radians(self.MLTb*360.0/24.0)
-            b_cross = self.b1*z_cs*(3*D**2-z_cs**2)/(2*D**3)*h_rho
+            b_cross = self.b1*z_cs*(3*D**2-z_cs**2)/(2*D**3)
             b_cross_rho = b_cross*math.cos(MLT_rad-b_phs)
             b_cross_phi = -b_cross*math.sin(MLT_rad-b_phs)
             B_rho_cs += b_cross_rho   # [T]
@@ -436,14 +423,14 @@ class CSField():
             # ============================================
             # B_phi (1+tanh) (rho->0) (similar to Con2020)
             # ============================================
-            I_rho = I_rho0*g_rho
+            I_rho = I_rho0
             B_phi_cs = -sgn*((MU0*I_rho)/(2*np.pi*rho_cs*RJ))  # [T]
 
             # ============================================
             # Adding b_cross (Provan+ 2024)
             # ============================================
             b_phs = math.radians(self.MLTb*360.0/24.0)
-            b_cross = sgn*self.b1*h_rho
+            b_cross = sgn*self.b1
             b_cross_rho = b_cross*math.cos(MLT_rad-b_phs)
             b_cross_phi = -b_cross*math.sin(MLT_rad-b_phs)
             B_rho_cs += b_cross_rho   # [T]

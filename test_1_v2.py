@@ -39,15 +39,15 @@ RJ = 71492.0E+3          # JUPITER RADIUS [m]
 # ===========================================================
 csfield = CSField()
 csfield.config(
-    i_phi0=5.141729050953876E-5,
-    I_rho0=11.410985395585735,
-    a0=2.73545886E-6,
-    MLT0=0.65953178,
-    a1=27.48528177,
-    MLT1=19.1180,
+    i_phi0=5.122434194638976E-5,
+    I_rho0=11.820639628697961,
+    a0=2.96602204E-6,
+    MLT0=0.30105428,
+    a1=28.3373336,
+    MLT1=19.1830,
     b1=4.04277,
     MLTb=-0.1678,
-    D=3.3*math.sqrt(5/3),
+    D=3.6*math.sqrt(5/3),
     # c1=5.0,         # 5.0
     # c2=14.0,        # 14.0
     # c3=40.0,        # 46.0
@@ -456,7 +456,7 @@ F.set_yaxis(ax_idx=0,
             label=r'[nT]',
             min=-50, max=150.0,
             ticks=np.linspace(-50, 150, 5),
-            ticklabels=np.linspace(-50, 150, 5),
+            ticklabels=np.linspace(-50, 150, 5, dtype=int),
             minor_num=5,)
 
 # FALCON (赤道)
@@ -625,7 +625,7 @@ F.set_yaxis(ax_idx=0,
             label=r'[nT]',
             min=-50, max=150.0,
             ticks=np.linspace(-50, 150, 5),
-            ticklabels=np.linspace(-50, 150, 5),
+            ticklabels=np.linspace(-50, 150, 5, dtype=int),
             minor_num=5,)
 
 # FALCON (赤道)
@@ -783,7 +783,7 @@ F.set_yaxis(ax_idx=0,
             label=r'[nT]',
             min=-25, max=75,
             ticks=np.arange(-25, 75+1, 25),
-            ticklabels=np.arange(-25, 75+1, 25),
+            ticklabels=np.arange(-25, 75+1, 25, dtype=int),
             minor_num=5,)
 
 # FALCON
@@ -868,7 +868,7 @@ F.set_yaxis(ax_idx=0,
             label=r'$\delta B_{\varphi_{\rm cs}}$ [nT]',
             min=-20, max=5,
             ticks=np.arange(-20, 5+1, 5),
-            ticklabels=np.arange(-20, 5+1, 5),
+            ticklabels=np.arange(-20, 5+1, 5, dtype=int),
             minor_num=5,)
 
 F.ax.plot(MLT2, Bphi3, linewidth=2.0, color=UC.red,
