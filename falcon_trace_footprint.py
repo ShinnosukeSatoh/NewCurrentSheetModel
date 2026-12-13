@@ -271,34 +271,20 @@ def dlon(a, b):
 
 colors = [UC.red, UC.blue, UC.green, UC.orange]
 labels = ['0 MLT', '6 MLT', '12 MLT', '18 MLT']
+overlays = {
+    '12 MLT': dict(color=UC.lightgreen, alpha=0.25, linestyle=(0, (2, 2))),
+    '18 MLT': dict(color=UC.brown,      alpha=0.2,  linestyle=(0, (5, 5))),
+}
 for i in range(2):
-    legend_handle = []
     ref = fp_lon900[:, 1, i]                     # 6 MLT
     for k, lab in enumerate(labels):
-        line1, = F.ax[i].plot(lonW, dlon(fp_lon900[:, k, i], ref),
-                              color=colors[k], label=lab, zorder=0.1*k)
-        if lab == '12 MLT':
-            line2, = F.ax[i].plot(lonW, dlon(fp_lon900[:, k, i], ref),
-                                  color=UC.lightgreen, alpha=0.25,
-                                  linestyle=(0, (2, 2)), zorder=0.1*k+0.01)
-            legend_handle += [(line1, line2)]
-        elif lab == '18 MLT':
-            line2, = F.ax[i].plot(lonW, dlon(fp_lon900[:, k, i], ref),
-                                  color=UC.brown, alpha=0.2,
-                                  linestyle=(0, (4, 4)), zorder=0.1*k+0.01)
-            legend_handle += [(line1, line2)]
-        else:
-            legend_handle += [line1]
+        F.plot(F.ax[i], lonW, dlon(fp_lon900[:, k, i], ref),
+               color=colors[k], label=lab,
+               overlay=overlays.get(lab), zorder=0.1*k)
         print(np.max(dlon(fp_lon900[:, k, i], ref)))
-    legend = F.legend(ax_idx=i,
-                      handles=legend_handle,
-                      labels=labels,
-                      ncol=2, markerscale=1.0,
-                      loc='upper right',
-                      handlelength=1.5,
-                      textcolor=False,
-                      fontsize_scale=0.65,
-                      handletextpad=0.3)
+    legend = F.legend(ax_idx=i, ncol=2, loc='upper right',
+                      handlelength=1.3, textcolor=False,
+                      fontsize_scale=0.6, handletextpad=0.3)
     legend_shadow(legend=legend, fig=F.fig, ax=F.ax[i])
 F.ax[0].set_title(TARGET_MOON+' footprint', weight='bold')
 
@@ -359,104 +345,25 @@ def dlon(a, b):
 
 colors = [UC.red, UC.blue, UC.green, UC.orange]
 labels = ['0 MLT', '6 MLT', '12 MLT', '18 MLT']
+overlays = {
+    '12 MLT': dict(color=UC.lightgreen, alpha=0.25, linestyle=(0, (2, 2))),
+    '18 MLT': dict(color=UC.brown,      alpha=0.2,  linestyle=(0, (5, 5))),
+}
 for i in range(2):
-    legend_handle = []
     ref = con_lon900[:, i]                     # Con2020
     for k, lab in enumerate(labels):
-        line1, = F.ax[i].plot(lonW, dlon(fp_lon900[:, k, i], ref),
-                              color=colors[k], label=lab, zorder=0.1*k)
-        if lab == '12 MLT':
-            line2, = F.ax[i].plot(lonW, dlon(fp_lon900[:, k, i], ref),
-                                  color=UC.lightgreen, alpha=0.25,
-                                  linestyle=(0, (2, 2)), zorder=0.1*k+0.01)
-            legend_handle += [(line1, line2)]
-        elif lab == '18 MLT':
-            line2, = F.ax[i].plot(lonW, dlon(fp_lon900[:, k, i], ref),
-                                  color=UC.brown, alpha=0.2,
-                                  linestyle=(0, (4, 4)), zorder=0.1*k+0.01)
-            legend_handle += [(line1, line2)]
-        else:
-            legend_handle += [line1]
+        F.plot(F.ax[i], lonW, dlon(fp_lon900[:, k, i], ref),
+               color=colors[k], label=lab,
+               overlay=overlays.get(lab), zorder=0.1*k)
         print(np.max(dlon(fp_lon900[:, k, i], ref)))
-legend = F.legend(ax_idx=1,
-                  handles=legend_handle,
-                  labels=labels,
-                  ncol=2, markerscale=1.0,
-                  loc='lower right',
-                  handlelength=1.5,
-                  textcolor=False,
-                  fontsize_scale=0.65,
-                  handletextpad=0.3)
+legend = F.legend(ax_idx=1, ncol=2, loc='upper right',
+                  handlelength=1.3, textcolor=False,
+                  fontsize_scale=0.6, handletextpad=0.3)
 legend_shadow(legend=legend, fig=F.fig, ax=F.ax[1])
 F.ax[0].set_title(TARGET_MOON+' footprint', weight='bold')
 
 plt.savefig(
     'img/FP_'+TARGET_MOON[0:2]+'/fp_longitude_con_delta_vs_MLT.pdf',
-    bbox_inches='tight'
-)
-
-
-# ===========================================================
-# 描画
-# 横軸: 衛星のSIII経度 (西経)
-# 縦軸: フットプリントの緯度
-# ===========================================================
-UC = UniversalColor()
-UC.set_palette()
-F = ShareXaxis()
-F.fontsize = 19
-F.fontname = 'Liberation Sans Narrow'
-
-F.set_figparams(nrows=2, figsize=(5.0, 5.5), dpi='XL')
-F.initialize()
-F.hspace = 0.2
-
-F.panelname = panelname
-
-xticks = np.arange(0, 360+1, 45)
-xticklabels = np.arange(0, 360+1, 45, dtype=int)
-
-F.set_xaxis(label=r'Moon System III longitude [$^\circ$W]',
-            min=0.0, max=360.0,
-            ticks=xticks,
-            ticklabels=xticklabels,
-            minor_num=3)
-F.set_yaxis(ax_idx=0, label='',
-            min=30.0, max=90.0,
-            ticks=np.arange(30, 90+1, 30),
-            ticklabels=np.arange(30, 90+1, 30),
-            minor_num=3)
-F.set_yaxis(ax_idx=i, label='',
-            min=-1.5, max=1.5,
-            ticks=np.arange(-1.5, 1.5+1, 0.5),
-            ticklabels=np.arange(-1.5, 1.5+1, 0.5),
-            minor_num=5)
-F.fig.supylabel(
-    r'Footprint latitude (PC) [$^\circ$]', x=-0.01, fontsize=F.fontsize)
-
-for i in range(2):
-    F.ax[i].plot(lonW, fp_lat900_pc[:, 0, i],
-                 label='0 MLT')
-    F.ax[i].plot(lonW, fp_lat900_pc[:, 1, i],
-                 label='6 MLT')
-    F.ax[i].plot(lonW, fp_lat900_pc[:, 2, i],
-                 label='12 MLT')
-    F.ax[i].plot(lonW, fp_lat900_pc[:, 3, i],
-                 label='18 MLT', color=UC.orange)
-
-    legend = F.legend(ax_idx=i,
-                      ncol=2, markerscale=1.0,
-                      loc='lower right',
-                      handlelength=1.5,
-                      textcolor=False,
-                      fontsize_scale=0.65,
-                      handletextpad=0.3)
-    legend_shadow(legend=legend, fig=F.fig, ax=F.ax[i])
-
-F.ax[0].set_title(TARGET_MOON+' footprint', weight='bold')
-
-plt.savefig(
-    'img/FP_'+TARGET_MOON[0:2]+'/fp_latitude_vs_MLT.png',
     bbox_inches='tight'
 )
 
@@ -499,36 +406,19 @@ F.fig.supylabel(
 
 colors = [UC.red, UC.blue, UC.green, UC.orange]
 labels = ['0 MLT', '6 MLT', '12 MLT', '18 MLT']
+overlays = {
+    '12 MLT': dict(color=UC.lightgreen, alpha=0.25, linestyle=(0, (2, 2))),
+    '18 MLT': dict(color=UC.brown,      alpha=0.2,  linestyle=(0, (5, 5))),
+}
 for i in range(2):
-    legend_handle = []
     ref = fp_lat900_pc[:, 1, i]                     # 6 MLT
     for k, lab in enumerate(labels):
-        line1, = F.ax[i].plot(lonW,
-                              fp_lat900_pc[:, k, i]-ref,
-                              color=colors[k], label=lab, zorder=0.1*k)
-        if lab == '12 MLT':
-            line2, = F.ax[i].plot(lonW,
-                                  fp_lat900_pc[:, k, i]-ref,
-                                  color=UC.lightgreen, alpha=0.25,
-                                  linestyle=(0, (2, 2)), zorder=0.1*k+0.01)
-            legend_handle += [(line1, line2)]
-        elif lab == '18 MLT':
-            line2, = F.ax[i].plot(lonW,
-                                  fp_lat900_pc[:, k, i]-ref,
-                                  color=UC.brown, alpha=0.2,
-                                  linestyle=(0, (4, 4)), zorder=0.1*k+0.01)
-            legend_handle += [(line1, line2)]
-        else:
-            legend_handle += [line1]
-    legend = F.legend(ax_idx=i,
-                      handles=legend_handle,
-                      labels=labels,
-                      ncol=2, markerscale=1.0,
-                      loc='upper right',
-                      handlelength=1.5,
-                      textcolor=False,
-                      fontsize_scale=0.65,
-                      handletextpad=0.3)
+        F.plot(F.ax[i], lonW, fp_lat900_pc[:, k, i]-ref,
+               color=colors[k], label=lab,
+               overlay=overlays.get(lab), zorder=0.1*k)
+    legend = F.legend(ax_idx=i, ncol=2, loc='upper right',
+                      handlelength=1.3, textcolor=False,
+                      fontsize_scale=0.6, handletextpad=0.3)
     legend_shadow(legend=legend, fig=F.fig, ax=F.ax[i])
 F.ax[0].set_title(TARGET_MOON+' footprint', weight='bold')
 
@@ -612,38 +502,20 @@ pos_c = out_con[900.0].reshape(len(lonW), 2, 3)          # [衛星経度, 北南
 
 colors = [UC.red, UC.blue, UC.green, UC.orange]
 labels = ['0 MLT', '6 MLT', '12 MLT', '18 MLT']
+overlays = {
+    '12 MLT': dict(color=UC.lightgreen, alpha=0.25, linestyle=(0, (2, 2))),
+    '18 MLT': dict(color=UC.brown,      alpha=0.2,  linestyle=(0, (5, 5))),
+}
 for i in range(2):
-    legend_handle = []
-    ref = con_lat900_pc[:, i]                     # 6 MLT
     for k, lab in enumerate(labels):
         dkm = signed_dist_km(pos_f[:, k, i], pos_c[:, i], north=(i == 0),
                              win=20.0, dlonW=lonW[1] - lonW[0])
-        line1, = F.ax[i].plot(lonW,
-                              dkm,
-                              color=colors[k], label=lab, zorder=0.1*k)
-        if lab == '12 MLT':
-            line2, = F.ax[i].plot(lonW,
-                                  dkm,
-                                  color=UC.lightgreen, alpha=0.25,
-                                  linestyle=(0, (2, 2)), zorder=0.1*k+0.01)
-            legend_handle += [(line1, line2)]
-        elif lab == '18 MLT':
-            line2, = F.ax[i].plot(lonW,
-                                  dkm,
-                                  color=UC.brown, alpha=0.2,
-                                  linestyle=(0, (4, 4)), zorder=0.1*k+0.01)
-            legend_handle += [(line1, line2)]
-        else:
-            legend_handle += [line1]
-legend = F.legend(ax_idx=1,
-                  handles=legend_handle,
-                  labels=labels,
-                  ncol=2, markerscale=1.0,
-                  loc='upper right',
-                  handlelength=1.3,
-                  textcolor=False,
-                  fontsize_scale=0.6,
-                  handletextpad=0.3)
+        F.plot(F.ax[i], lonW, dkm, color=colors[k], label=lab,
+               overlay=overlays.get(lab), zorder=0.1*k)
+
+legend = F.legend(ax_idx=1, ncol=2, loc='upper right',
+                  handlelength=1.3, textcolor=False,
+                  fontsize_scale=0.6, handletextpad=0.3)
 legend_shadow(legend=legend, fig=F.fig, ax=F.ax[1])
 F.ax[0].set_title(TARGET_MOON+' footprint', weight='bold')
 
