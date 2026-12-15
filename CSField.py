@@ -341,15 +341,6 @@ class CSField():
         # Scale height of the current sheet [RJ]s
         D = self.D
 
-        # b_cross 用の LT 角：CS 軸から見た探査機の方位を太陽基準で測る
-        # （MLT は JSO の探査機の LT。軸から遠い場所では 2*pi*MLT/24 と一致する）
-        x3, y3, _ = self.R_cs_2_sys3() @ np.array(
-            [rho_cs*math.cos(phi_cs), rho_cs*math.sin(phi_cs), z_cs])
-        phi_sun = math.atan2(y3, x3) - (MLT-12.0)*np.pi/12.0   # 太陽の SIII 経度
-        s_cs = self.R_sys3_2_cs() @ np.array(
-            [math.cos(phi_sun), math.sin(phi_sun), 0.0])       # 太陽方向（CS 座標）
-        MLT_rad = phi_cs - math.atan2(s_cs[1], s_cs[0]) + np.pi
-
         # Radial current density [A]
         I_rho0 = self.I_rho0+self.a1*math.cos(np.pi*(MLT-self.MLT1)/12.0)
 
@@ -389,16 +380,6 @@ class CSField():
             B_phi_cs = z_cs*(3*D**2-z_cs**2)/(2*D**3)
             B_phi_cs *= -((MU0*I_rho)/(2*np.pi*rho_cs*RJ))  # [T]
 
-            # ============================================
-            # Adding b_cross (Provan+ 2024)
-            # ============================================
-            b_phs = math.radians(self.MLTb*360.0/24.0)
-            b_cross = self.b1*z_cs*(3*D**2-z_cs**2)/(2*D**3)
-            b_cross_rho = b_cross*math.cos(MLT_rad-b_phs)
-            b_cross_phi = -b_cross*math.sin(MLT_rad-b_phs)
-            B_rho_cs += b_cross_rho   # [T]
-            B_phi_cs += b_cross_phi   # [T]
-
         elif abs(z_cs) > D:
             # ==========================================
             # B_rho and B_Z
@@ -426,20 +407,67 @@ class CSField():
             I_rho = I_rho0
             B_phi_cs = -sgn*((MU0*I_rho)/(2*np.pi*rho_cs*RJ))  # [T]
 
-            # ============================================
-            # Adding b_cross (Provan+ 2024)
-            # ============================================
-            b_phs = math.radians(self.MLTb*360.0/24.0)
-            b_cross = sgn*self.b1
-            b_cross_rho = b_cross*math.cos(MLT_rad-b_phs)
-            b_cross_phi = -b_cross*math.sin(MLT_rad-b_phs)
-            B_rho_cs += b_cross_rho   # [T]
-            B_phi_cs += b_cross_phi   # [T]
         else:
             print('ELSE')
             print('abs(z_cs):', abs(z_cs))
 
+        # ============================================
+        # Adding b_cross (Provan+ 2024)
+        # ============================================
+        b_cross_rho, b_cross_phi = self._b_cross_v2(
+            rho_cs,
+            phi_cs,
+            z_cs,
+            MLT
+        )
+        B_rho_cs += b_cross_rho   # [T]
+        B_phi_cs += b_cross_phi   # [T]
+
         return B_rho_cs, B_phi_cs, B_z_cs
+
+    def _b_cross_v2(
+            self,
+            rho_cs,
+            phi_cs,
+            z_cs,
+            MLT=0.0,
+    ):
+        """
+        b_cross (Provan+ 2024)
+
+        Args:
+            rho_cs (float): Current sheet cylindrical [RJ]
+            phi_cs (float): Current sheet cylindrical [rad]
+            z_cs (float): Current sheet cylindrical [RJ]
+            MLT (float): Magnetic local time [hr]
+
+        Returns:
+            tuple: (b_cross_rho, b_cross_phi) in the current sheet
+                   cylindrical coordinate [T]
+        """
+        # Scale height of the current sheet [RJ]
+        D = self.D
+
+        # b_cross 用の LT 角：CS 軸から見た探査機の方位を太陽基準で測る
+        # （MLT は JSO の探査機の LT。軸から遠い場所では 2*pi*MLT/24 と一致する）
+        x3, y3, _ = self.R_cs_2_sys3() @ np.array(
+            [rho_cs*math.cos(phi_cs), rho_cs*math.sin(phi_cs), z_cs])
+        phi_sun = math.atan2(y3, x3) - (MLT-12.0)*np.pi/12.0   # 太陽の SIII 経度
+        s_cs = self.R_sys3_2_cs() @ np.array(
+            [math.cos(phi_sun), math.sin(phi_sun), 0.0])       # 太陽方向（CS 座標）
+        MLT_rad = phi_cs - math.atan2(s_cs[1], s_cs[0]) + np.pi
+
+        # z profile of b_cross
+        if abs(z_cs) <= D:
+            b_cross = self.b1*z_cs*(3*D**2-z_cs**2)/(2*D**3)
+        else:
+            b_cross = np.sign(z_cs)*self.b1
+
+        b_phs = math.radians(self.MLTb*360.0/24.0)
+        b_cross_rho = b_cross*math.cos(MLT_rad-b_phs)
+        b_cross_phi = -b_cross*math.sin(MLT_rad-b_phs)
+
+        return b_cross_rho, b_cross_phi
 
     def _convert_coordinates(
             self,
