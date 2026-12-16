@@ -11,6 +11,8 @@ Vectorised FALCON field (CSField v2) + batched RK4 field-line tracer.
 
 Units: positions in RJ inside the tracer; outputs in km.
 """
+import warnings
+
 import numpy as np
 
 MU0 = 4*np.pi*1E-7
@@ -38,6 +40,16 @@ class CSFieldVec:
         self.b1 = cs.b1
         self.b_phs = np.radians(cs.MLTb*360.0/24.0)
 
+    def rho_cs(self, x, y, z):
+        """Cylindrical radius in the current-sheet frame [RJ] for SIII (x, y, z) [RJ]."""
+        x = np.asarray(x, float)
+        y = np.asarray(y, float)
+        z = np.asarray(z, float)
+        R = self.R
+        xc = R[0, 0]*x + R[0, 1]*y + R[0, 2]*z
+        yc = R[1, 0]*x + R[1, 1]*y + R[1, 2]*z
+        return np.hypot(xc, yc)
+
     def field(self, x, y, z, MLT):
         """x, y, z: arrays [RJ] (SIII RH). MLT: scalar or array [hr]. -> Bx, By, Bz [T]"""
         x = np.asarray(x, float)
@@ -64,9 +76,9 @@ class CSFieldVec:
 
         I_rho = self.I_rho0 + self.a1*np.cos(np.pi*(MLT - self.MLT1)/12.0)
         i_phi = self.i_phi0 + self.a0*np.cos(np.pi*(MLT - self.MLT0)/12.0)
-        # P5-like forced modulation (17%, 21 MLT)
-        if self.p5_test:
-            i_phi = self.i_phi0*(1.0 + 0.17*np.cos(np.pi*(MLT - 21.0)/12.0))
+        # P5-like forced modulation (17%, 21 MLT) ! Not needed !
+        # if self.p5_test:
+        #     i_phi = self.i_phi0*(1.0 + 0.17*np.cos(np.pi*(MLT - 21.0)/12.0))
 
         az = np.abs(zc)
         sgn = np.sign(zc)
@@ -146,7 +158,10 @@ def geodetic_alt_km(x, y, z, a=RJ_KM, b=RP_KM, n_iter=6):
 # ======================================================================
 def make_total_field(internal_field, csvec):
     """internal_field(x, y, z) [RJ] -> (Bx, By, Bz) [nT] (e.g. JupiterMag.Internal.Field
-    configured with CartesianIn/Out=True). csvec: CSFieldVec or None (internal only)."""
+    configured with CartesianIn/Out=True). csvec: CSFieldVec or None (internal only).
+
+    The returned function carries .csvec so that trace_footprints can check the
+    start points against the current-sheet axis (rho_cs = 0)."""
     def total(x, y, z, MLT):
         B0x, B0y, B0z = internal_field(x, y, z)
         Bx, By, Bz = np.asarray(B0x)*1e-9, np.asarray(B0y) * \
@@ -155,33 +170,116 @@ def make_total_field(internal_field, csvec):
             B1x, B1y, B1z = csvec.field(x, y, z, MLT)
             Bx, By, Bz = Bx + B1x, By + B1y, Bz + B1z
         return Bx, By, Bz                      # [T]
+    total.csvec = csvec
     return total
+
+
+def _fmt_idx(mask, nmax=10):
+    i = np.nonzero(mask)[0]
+    s = ', '.join(str(k) for k in i[:nmax])
+    return s + (', ...' if i.size > nmax else '')
 
 
 def trace_footprints(x0, y0, z0, MLT, ns, total_field,
                      alts_km=(900.0, 0.0), ds0_km=20000.0, p=3.0,
-                     max_steps=40000, r_max=60.0, n_bisect=40):
+                     B_floor_nT=10.0, max_steps=40000, r_max=60.0, n_bisect=40,
+                     rho_min=1e-6, return_rmax=False):
     """Trace N field lines simultaneously from (x0, y0, z0) [RJ].
 
     MLT : scalar or (N,) [hr] -- FALCON MLT applied along each line (local disc).
     ns  : +1 (along B) or -1 (against B), scalar or (N,).
     total_field(x, y, z, MLT) -> (Bx, By, Bz) [T], vectorised.
     alts_km : geodetic altitudes to record, in descending order.
-    Step size: ds = ds0_km / log10(|B| [nT])**p  (same law as FASTERtrace).
+
+    Step size: ds = ds0_km / log10(max(|B| [nT], B_floor_nT))**p.
+        For |B| >= B_floor_nT this is the FASTERtrace law. Below B_floor_nT the
+        step is held at its value at B_floor_nT, so ds never exceeds
+        ds_max = ds0_km / log10(B_floor_nT)**p  (= ds0_km for the default 10 nT)
+        and never diverges or turns negative in weak-field regions.
+
+    Start points are validated; ValueError is raised if any start point
+        - is not finite,
+        - lies inside the planet (geodetic altitude < 0 km),
+        - lies at or below the highest target altitude alts_km[0] (the tracer is
+          for magnetosphere -> ionosphere/planet tracing only),
+        - lies within rho_min [RJ] of the current-sheet axis (only checked when
+          total_field comes from make_total_field with a CSFieldVec),
+        - gives a non-finite or zero |B|.
+    A line whose position becomes non-finite during tracing is stopped (NaN for
+    the remaining altitudes) with a warning, so it does not run to max_steps.
 
     Returns dict {alt: (N, 3) array of footprint positions [km]} (NaN if not reached),
     and the number of RK4 steps taken by each line.
+    If return_rmax is True, also returns the maximum radial distance [RJ] of each
+    line, taken over the start point and the end point of every RK4 step (the
+    resolution is therefore the local step size, <= ds_max).
     """
-    r = np.stack([np.asarray(x0, float), np.asarray(y0, float),
-                  np.asarray(z0, float)], axis=1).copy()
+    r = np.stack([np.atleast_1d(np.asarray(x0, float)),
+                  np.atleast_1d(np.asarray(y0, float)),
+                  np.atleast_1d(np.asarray(z0, float))], axis=1).copy()
     N = r.shape[0]
     MLT = np.broadcast_to(np.asarray(MLT, float), (N,)).copy()
     ns = np.broadcast_to(np.asarray(ns, float), (N,)).copy()
     alts = np.asarray(alts_km, float)
+
+    # ---------------- argument / start-point validation ----------------
+    if alts.ndim != 1 or alts.size == 0:
+        raise ValueError("alts_km must be a non-empty 1-D sequence")
+    if np.any(np.diff(alts) >= 0):
+        raise ValueError(f"alts_km must be strictly descending, got {alts_km}")
+    if np.any(alts < 0):
+        raise ValueError("alts_km must be >= 0 km")
+    if not B_floor_nT > 1.0:
+        raise ValueError(
+            "B_floor_nT must be > 1 nT (log10 of the floor must be positive)")
+    if not np.all(np.isin(ns, (-1.0, 1.0))):
+        raise ValueError("ns must be +1 or -1")
+
+    bad = ~np.isfinite(r).all(axis=1)
+    if bad.any():
+        raise ValueError(f"non-finite start point(s) at index {_fmt_idx(bad)}")
+
+    alt0 = geodetic_alt_km(*(r*RJ_KM).T)
+    bad = alt0 < 0.0
+    if bad.any():
+        raise ValueError(
+            f"{bad.sum()} start point(s) inside the planet (geodetic altitude < 0 km) "
+            f"at index {_fmt_idx(bad)}; min altitude = {alt0[bad].min():.1f} km")
+    bad = alt0 <= alts[0]
+    if bad.any():
+        raise ValueError(
+            f"{bad.sum()} start point(s) at or below the highest target altitude "
+            f"({alts[0]:g} km) at index {_fmt_idx(bad)}; min altitude = "
+            f"{alt0[bad].min():.1f} km. The tracer runs from the magnetosphere "
+            f"toward the planet, so every start point must lie above all alts_km")
+
+    csvec = getattr(total_field, 'csvec', None)
+    if csvec is not None:
+        rho0 = csvec.rho_cs(r[:, 0], r[:, 1], r[:, 2])
+        bad = rho0 < rho_min
+        if bad.any():
+            raise ValueError(
+                f"{bad.sum()} start point(s) on the current-sheet axis "
+                f"(rho_cs < {rho_min:g} RJ) at index {_fmt_idx(bad)}")
+
+    with np.errstate(invalid='ignore', divide='ignore', over='ignore'):
+        Bx0, By0, Bz0 = total_field(r[:, 0], r[:, 1], r[:, 2], MLT)
+        B0 = np.sqrt(np.asarray(Bx0)**2 + np.asarray(By0)
+                     ** 2 + np.asarray(Bz0)**2)
+    bad = ~np.isfinite(B0) | (B0 <= 0.0)
+    if bad.any():
+        raise ValueError(
+            f"{bad.sum()} start point(s) with non-finite or zero |B| at index {_fmt_idx(bad)}")
+
+    # ---------------- initial state ----------------
     out = {a: np.full((N, 3), np.nan) for a in alts}
     nxt = np.zeros(N, int)                  # index of next altitude to record
     active = np.ones(N, bool)
     nsteps = np.zeros(N, int)
+    lost = np.zeros(N, bool)
+    # max radial distance along each line [RJ]
+    rmax = np.linalg.norm(r, axis=1)
+    logB_floor = np.log10(B_floor_nT)
 
     def direction(rr, mlt, s):
         Bx, By, Bz = total_field(rr[:, 0], rr[:, 1], rr[:, 2], mlt)
@@ -196,41 +294,64 @@ def trace_footprints(x0, y0, z0, MLT, ns, total_field,
         k4, _ = direction(rr + h[:, None]*k3, mlt, s)
         return rr + (h[:, None]/6.0)*(k1 + 2*k2 + 2*k3 + k4)
 
-    for _ in range(max_steps):
-        idx = np.nonzero(active)[0]
-        if idx.size == 0:
-            break
-        ra, ma, sa = r[idx], MLT[idx], ns[idx]
-        k1, B = direction(ra, ma, sa)
-        h = (ds0_km/np.log10(B*1e9)**p)/RJ_KM            # [RJ]
-        rn = rk4(ra, h, ma, sa, k1)
-        nsteps[idx] += 1
-
-        alt_new = geodetic_alt_km(*(rn*RJ_KM).T)
-        # record every target altitude crossed during this step
-        while True:
-            tgt = np.full(idx.size, -np.inf)
-            has = nxt[idx] < alts.size
-            tgt[has] = alts[nxt[idx][has]]
-            cross = has & (alt_new <= tgt)
-            if not cross.any():
+    with np.errstate(invalid='ignore', divide='ignore', over='ignore'):
+        for _ in range(max_steps):
+            idx = np.nonzero(active)[0]
+            if idx.size == 0:
                 break
-            c = np.nonzero(cross)[0]
-            lo = np.zeros(c.size)
-            hi = np.ones(c.size)
-            r0c, hc, mc, sc, k1c, tc = ra[c], h[c], ma[c], sa[c], k1[c], tgt[c]
-            for _b in range(n_bisect):                    # bisection on step fraction
-                mid = 0.5*(lo + hi)
-                rm = rk4(r0c, mid*hc, mc, sc, k1c)
-                above = geodetic_alt_km(*(rm*RJ_KM).T) > tc
-                lo = np.where(above, mid, lo)
-                hi = np.where(above, hi, mid)
-            rf = rk4(r0c, 0.5*(lo + hi)*hc, mc, sc, k1c)
-            for j, (gi, t) in enumerate(zip(idx[c], tc)):
-                out[t][gi] = rf[j]*RJ_KM
-            nxt[idx[c]] += 1
+            ra, ma, sa = r[idx], MLT[idx], ns[idx]
+            k1, B = direction(ra, ma, sa)
+            logB = np.maximum(np.log10(B*1e9), logB_floor)
+            # [RJ], 0 < h <= ds_max
+            h = (ds0_km/logB**p)/RJ_KM
+            rn = rk4(ra, h, ma, sa, k1)
+            nsteps[idx] += 1
 
-        r[idx] = rn
-        done = (nxt[idx] >= alts.size) | (np.linalg.norm(rn, axis=1) > r_max)
-        active[idx[done]] = False
+            # lines that produced NaN/inf this step: stop them, do not update
+            ok = np.isfinite(rn).all(axis=1)
+            if not ok.all():
+                lost[idx[~ok]] = True
+                active[idx[~ok]] = False
+                idx, ra, ma, sa, k1, h, rn = (idx[ok], ra[ok], ma[ok], sa[ok],
+                                              k1[ok], h[ok], rn[ok])
+                if idx.size == 0:
+                    continue
+
+            alt_new = geodetic_alt_km(*(rn*RJ_KM).T)
+            # record every target altitude crossed during this step
+            while True:
+                tgt = np.full(idx.size, -np.inf)
+                has = nxt[idx] < alts.size
+                tgt[has] = alts[nxt[idx][has]]
+                cross = has & (alt_new <= tgt)
+                if not cross.any():
+                    break
+                c = np.nonzero(cross)[0]
+                lo = np.zeros(c.size)
+                hi = np.ones(c.size)
+                r0c, hc, mc, sc, k1c, tc = ra[c], h[c], ma[c], sa[c], k1[c], tgt[c]
+                # bisection on step fraction
+                for _b in range(n_bisect):
+                    mid = 0.5*(lo + hi)
+                    rm = rk4(r0c, mid*hc, mc, sc, k1c)
+                    above = geodetic_alt_km(*(rm*RJ_KM).T) > tc
+                    lo = np.where(above, mid, lo)
+                    hi = np.where(above, hi, mid)
+                rf = rk4(r0c, 0.5*(lo + hi)*hc, mc, sc, k1c)
+                for j, (gi, t) in enumerate(zip(idx[c], tc)):
+                    out[t][gi] = rf[j]*RJ_KM
+                nxt[idx[c]] += 1
+
+            r[idx] = rn
+            rn_abs = np.linalg.norm(rn, axis=1)
+            rmax[idx] = np.maximum(rmax[idx], rn_abs)
+            done = (nxt[idx] >= alts.size) | (rn_abs > r_max)
+            active[idx[done]] = False
+
+    if lost.any():
+        warnings.warn(
+            f"{lost.sum()} line(s) hit a non-finite field during tracing and were "
+            f"stopped (index {_fmt_idx(lost)})", RuntimeWarning, stacklevel=2)
+    if return_rmax:
+        return out, nsteps, rmax
     return out, nsteps
