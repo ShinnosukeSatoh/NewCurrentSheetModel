@@ -8,6 +8,7 @@ Description:
 
 Version
 0.0.1 (Sep 25, 2026)
+0.1.1 (Nov 4, 2026)  : Shape parameters refined.
 
 """
 import numpy as np
@@ -30,24 +31,26 @@ class CSField():
 
     def config(
             self,
-            I_rho0=8.38,
-            i_phi0=4.917E-5,   # / 8.0E-5
-            D=2.5,
+            I_rho0=11.820639628697961,    # 8.29512904,
+            i_phi0=5.122434194638976E-5,  # 4.84800493E-5,
+            D=3.6*math.sqrt(5/3),         # 3.3 (b5 5 v2) or 3.6 (b5 6 v2)
             theta_d_deg=9.3,
             phi_d_deg=155.8,
-            c1=5.0,         # 12.6 / 10.8
-            c2=14.0,        # 20.7 / 14.6
-            c3=46.0,        # 26.0 / 46.0
-            c4=5.0,         # 45.0 / 5.0
-            w1=-0.06,       # -0.20 / -0.29
-            w2=1.39,        # 2.18 / 1.39
-            w3=-0.90,       # -1.95 / -0.90
-            w4=0,           # 0.29 / -0.025
-            a0=0.0,         # -0.17
-            MLT0=0.0,
-            a1=0.0,
-            MLT1=0.0,
-            b1=3.64,
+            c1=5.0,               # 5.0
+            c2=14.0,              # 14.0
+            c3=40.0,              # 46.0 (b5 4 v2)
+            c4=99.0,              #
+            w1=-0.06,             # -0.06
+            w2=1.39,              # 1.39
+            w3=-0.80,             # -0.80 (b5 6 v2) or -0.84 (b5 5 v2)
+            w4=0,                 #
+            a0=2.96602204E-6,
+            MLT0=0.30105428,
+            a1=28.3373336,
+            MLT1=19.1830,
+            b1=4.04277,
+            MLTb=-0.1678,
+            d_D=0.0,
     ):
         """
         Args:
@@ -58,10 +61,10 @@ class CSField():
             phi_d_deg (float): Azimuthal angle of the tilt of
                                 the current sheet normal sheet tilt
                                 (right-hand) [deg]
-            c1 (float): c1 < c2 < c3 [RJ]
-            c2 (float): c1 < c2 < c3 [RJ]
-            c3 (float): c1 < c2 < c3 [RJ]
-            c4 (float): [RJ]
+            c1 (float): c1 < c2 < c3 < c4 [RJ]
+            c2 (float): c1 < c2 < c3 < c4 [RJ]
+            c3 (float): c1 < c2 < c3 < c4 [RJ]
+            c4 (float): c1 < c2 < c3 < c4 [RJ]
             w1 (float): Weight of the Hankel kernel
             w2 (float): Weight of the Hankel kernel
             w3 (float): Weight of the Hankel kernel
@@ -70,17 +73,19 @@ class CSField():
             MLT0 (float): Phase MLT (i_phi) [hr]
             a1 (float): Amplitude of the MLT periodocity (I_rho) [MA]
             MLT1 (float): Phase MLT (I_rho) [hr]
-            b1 (float): Additional constant to b_phi [nT]
+            b1 (float): Additional constant to b_cross [nT]
+            b2 (float): Additional constant to b_cross [nT]
+            MLTb (float): Phase MLT (b_cross) [hr]
         """
         self.I_rho0 = I_rho0*(1E+6)      # Total radial current [A]
         self.i_phi0 = i_phi0*(1E+6)      # Azimuthal current density [A m-1]
         self.D = D                       # Current sheet half thickness [RJ]
         self.theta_d_deg = theta_d_deg   # [deg]
         self.phi_d_deg = phi_d_deg       # [deg]
-        self.c1 = c1                     # c1 < c2 < c3 [RJ]
-        self.c2 = c2                     # c1 < c2 < c3 [RJ]
-        self.c3 = c3                     # c1 < c2 < c3 [RJ]
-        self.c4 = c4                     # [RJ]
+        self.c1 = c1                     # c1 < c2 < c3 < c4 [RJ]
+        self.c2 = c2                     # c1 < c2 < c3 < c4 [RJ]
+        self.c3 = c3                     # c1 < c2 < c3 < c4 [RJ]
+        self.c4 = c4                     # c1 < c2 < c3 < c4 [RJ]
         self.w1 = w1                     # Weight of the Hankel kernel
         self.w2 = w2                     # Weight of the Hankel kernel
         self.w3 = w3                     # Weight of the Hankel kernel
@@ -90,12 +95,16 @@ class CSField():
         self.a1 = a1*(1E+6)              # Amplitude of the MLT periodocity
         self.MLT1 = MLT1                 # Phase MLT [hr]
         self.b1 = b1*1E-9                # Additional constant to b_phi [T]
+        self.MLTb = MLTb                 # Phase MLT [hr]
+        self.d_D = d_D                   # Thickness fluctuation
 
-    def _sys3_2_cs(
+        self.c_k_list = [c1, c2, c3]
+        self.w_k_list = [w1, w2, w3]
+
+        self.p5_test = False
+
+    def R_sys3_2_cs(
             self,
-            x,
-            y,
-            z,
     ):
         theta_d = np.radians(self.theta_d_deg)
         phi_d = np.radians(self.phi_d_deg)
@@ -111,6 +120,34 @@ class CSField():
              math.sin(theta_d)*math.sin(phi_d),
              math.cos(theta_d)]
         ])
+        return R
+
+    def R_cs_2_sys3(
+            self,
+    ):
+        theta_d = math.radians(self.theta_d_deg)
+        phi_d = math.radians(self.phi_d_deg)
+
+        RT = np.array([
+            [math.cos(theta_d)*math.cos(phi_d),
+             -math.sin(phi_d),
+             math.sin(theta_d)*math.cos(phi_d)],
+            [math.cos(theta_d)*math.sin(phi_d),
+             math.cos(phi_d),
+             math.sin(theta_d)*math.sin(phi_d)],
+            [-math.sin(theta_d),
+             0.0,
+             math.cos(theta_d)]
+        ])
+        return RT
+
+    def _sys3_2_cs(
+            self,
+            x,
+            y,
+            z,
+    ):
+        R = self.R_sys3_2_cs()
 
         pos_sys3 = np.array([x, y, z])
         pos_cs = R @ pos_sys3
@@ -127,24 +164,11 @@ class CSField():
             rho_cs,
             phi_cs,
     ):
-        theta_d = math.radians(self.theta_d_deg)
-        phi_d = math.radians(self.phi_d_deg)
-
         B_x_cs = B_rho_cs * np.cos(phi_cs) - B_phi_cs * np.sin(phi_cs)
         B_y_cs = B_rho_cs * np.sin(phi_cs) + B_phi_cs * np.cos(phi_cs)
         B_z_cs = B_z_cs
 
-        RT = np.array([
-            [math.cos(theta_d)*math.cos(phi_d),
-             -math.sin(phi_d),
-             math.sin(theta_d)*math.cos(phi_d)],
-            [math.cos(theta_d)*math.sin(phi_d),
-             math.cos(phi_d),
-             math.sin(theta_d)*math.sin(phi_d)],
-            [-math.sin(theta_d),
-             0.0,
-             math.cos(theta_d)]
-        ])
+        RT = self.R_cs_2_sys3()
 
         B_cs = np.array([B_x_cs, B_y_cs, B_z_cs])
         B_s3 = RT @ B_cs
@@ -153,10 +177,10 @@ class CSField():
 
     def _B_vector_cylindrical(
             self,
-            x,
-            y,
-            z,
-            MLT=0.0
+            rho_cs,
+            phi_cs,
+            z_cs,
+            MLT=0.0,
     ):
         """
         Args:
@@ -176,25 +200,15 @@ class CSField():
         w3 = self.w3            # [RJ]
         D = self.D              # Half thickness of the current sheet [RJ]
 
+        MLT_rad = 2*np.pi*(MLT)/24.0    # [rad]
+
         # Radial current density [A]
         I_rho0 = self.I_rho0+self.a1*math.cos(np.pi*(MLT-self.MLT1)/12.0)
 
         # Azimuthal current density [A m-1]
         i_phi = self.i_phi0+self.a0*math.cos(np.pi*(MLT-self.MLT0)/12.0)
 
-        x_cs, y_cs, z_cs = self._sys3_2_cs(
-            x,
-            y,
-            z,
-        )
-        rho_cs = np.sqrt(x_cs**2 + y_cs**2)
-        phi_cs = np.arctan2(y_cs, x_cs)
-
-        MLT_rad = 2*np.pi*(MLT)/24.0    # [rad]
-        # print('MLT:', MLT)
-
         sgn = np.sign(z_cs)
-        # print('sgn:', sgn)
         if abs(z_cs) <= D:
             # ==========================================
             # B_rho and B_Z
@@ -242,10 +256,11 @@ class CSField():
             # ============================================
             # Adding b_cross (Provan+ 2024)
             # ============================================
-            b_phs = math.radians(-8.5)
-            b_cross = -(z_cs/D)*3.64E-9                     # [T]
-            B_rho += -b_cross*math.cos(MLT_rad-b_phs)*g_rho  # [T]
-            B_phi += b_cross*math.sin(MLT_rad-b_phs)*g_rho  # [T]
+            b_phs = math.radians(self.MLTb*360.0/24.0)
+            b_cross_rho = (z_cs/D)*self.b1*math.cos(MLT_rad-b_phs)
+            b_cross_phi = -(z_cs/D)*(self.b1*math.sin(MLT_rad-b_phs))
+            B_rho += b_cross_rho*g_rho   # [T]
+            B_phi += b_cross_phi*g_rho   # [T]
 
         elif abs(z_cs) > D:
             # ==========================================
@@ -291,10 +306,11 @@ class CSField():
             # ============================================
             # Adding b_cross (Provan+ 2024)
             # ============================================
-            b_phs = math.radians(-8.5)
-            b_cross = -sgn*3.64E-9                           # [T]
-            B_rho += -b_cross*math.cos(MLT_rad-b_phs)*g_rho   # [T]
-            B_phi += b_cross*math.sin(MLT_rad-b_phs)*g_rho   # [T]
+            b_phs = math.radians(self.MLTb*360.0/24.0)
+            b_cross_rho = sgn*self.b1*math.cos(MLT_rad-b_phs)
+            b_cross_phi = -sgn*(self.b1*math.sin(MLT_rad-b_phs))
+            B_rho += b_cross_rho*g_rho   # [T]
+            B_phi += b_cross_phi*g_rho   # [T]
 
         B_x, B_y, B_z = self._cs_2_sys3(
             B_rho,
@@ -303,8 +319,155 @@ class CSField():
             rho_cs,
             phi_cs,
         )
-
         return B_x, B_y, B_z
+
+    def _B_vector_cylindrical_v2(
+            self,
+            rho_cs,
+            phi_cs,
+            z_cs,
+            MLT=0.0,
+    ):
+        """
+        Args:
+            x (float): SIII right hand [RJ]
+            y (float): SIII right hand [RJ]
+            z (float): SIII right hand [RJ]
+            MLT (float): Magnetic local time [hr]
+
+        Returns:
+            tuple: B1 vector (B_rho, B_phi, B_Z) [T]
+        """
+        # Scale height of the current sheet [RJ]s
+        D = self.D
+
+        # Radial current density [A]
+        I_rho0 = self.I_rho0+self.a1*math.cos(np.pi*(MLT-self.MLT1)/12.0)
+
+        # Azimuthal current density [A m-1]
+        i_phi = self.i_phi0+self.a0*math.cos(np.pi*(MLT-self.MLT0)/12.0)
+
+        sgn = np.sign(z_cs)
+        if abs(z_cs) <= D:
+            # ==========================================
+            # B_rho and B_Z
+            # ==========================================
+            B_rho_cs = 0
+            B_z_cs = 0
+            for k in range(len(self.c_k_list)):
+                c_k = self.c_k_list[k]
+                w_k = self.w_k_list[k]
+                C_p, C_m = c_k+z_cs, c_k-z_cs
+                Z_p, Z_m = C_p+D, C_m+D
+                R_p = math.sqrt(rho_cs**2+Z_p**2)
+                R_m = math.sqrt(rho_cs**2+Z_m**2)
+                R_0 = math.sqrt(rho_cs**2+c_k**2)
+
+                B_rho_cs += w_k*(R_p*(2*D-Z_p)-R_m*(2*D-Z_m)+4*z_cs*R_0 -
+                                 (rho_cs**2)*math.log((Z_p+R_p)/(Z_m+R_m)))
+
+                B_z_cs += w_k*(-R_p - R_m + (2*R_0**2+D**2-z_cs**2)/R_0 +
+                               C_p*math.log(Z_p+R_p) + C_m*math.log(Z_m+R_m) -
+                               2*c_k*math.log(c_k+R_0))
+
+            B_rho_cs *= 3*MU0*i_phi/(8*rho_cs*(D**3))  # [T]
+            B_z_cs *= 3*MU0*i_phi/(4*(D**3))           # [T]
+
+            # ============================================
+            # B_phi (1+tanh) (rho->0) (similar to Con2020)
+            # ============================================
+            I_rho = I_rho0
+            B_phi_cs = z_cs*(3*D**2-z_cs**2)/(2*D**3)
+            B_phi_cs *= -((MU0*I_rho)/(2*np.pi*rho_cs*RJ))  # [T]
+
+        elif abs(z_cs) > D:
+            # ==========================================
+            # B_rho and B_Z
+            # ==========================================
+            B_rho_cs = 0
+            B_z_cs = 0
+            for k in range(len(self.c_k_list)):
+                c_k = self.c_k_list[k]
+                w_k = self.w_k_list[k]
+                Z_p, Z_m = c_k+abs(z_cs)+D, c_k+abs(z_cs)-D
+                R_p = math.sqrt(rho_cs**2+Z_p**2)
+                R_m = math.sqrt(rho_cs**2+Z_m**2)
+
+                B_rho_cs += w_k*(Z_p*R_m - Z_m*R_p -
+                                 (rho_cs**2)*math.log((Z_p+R_p)/(Z_m+R_m)))
+                B_z_cs += w_k*((c_k+abs(z_cs))*math.log((Z_p+R_p)/(Z_m+R_m)) +
+                               R_m - R_p)
+
+            B_rho_cs *= sgn*3*MU0*i_phi/(8*rho_cs*(D**3))  # [T]
+            B_z_cs *= 3*MU0*i_phi/(4*(D**3))           # [T]
+
+            # ============================================
+            # B_phi (1+tanh) (rho->0) (similar to Con2020)
+            # ============================================
+            I_rho = I_rho0
+            B_phi_cs = -sgn*((MU0*I_rho)/(2*np.pi*rho_cs*RJ))  # [T]
+
+        else:
+            print('ELSE')
+            print('abs(z_cs):', abs(z_cs))
+
+        # ============================================
+        # Adding b_cross (Provan+ 2024)
+        # ============================================
+        b_cross_rho, b_cross_phi = self._b_cross_v2(
+            rho_cs,
+            phi_cs,
+            z_cs,
+            MLT
+        )
+        B_rho_cs += b_cross_rho   # [T]
+        B_phi_cs += b_cross_phi   # [T]
+
+        return B_rho_cs, B_phi_cs, B_z_cs
+
+    def _b_cross_v2(
+            self,
+            rho_cs,
+            phi_cs,
+            z_cs,
+            MLT=0.0,
+    ):
+        """
+        b_cross (Provan+ 2024)
+
+        Args:
+            rho_cs (float): Current sheet cylindrical [RJ]
+            phi_cs (float): Current sheet cylindrical [rad]
+            z_cs (float): Current sheet cylindrical [RJ]
+            MLT (float): Magnetic local time [hr]
+
+        Returns:
+            tuple: (b_cross_rho, b_cross_phi) in the current sheet
+                   cylindrical coordinate [T]
+        """
+        # Scale height of the current sheet [RJ]
+        D = self.D
+
+        # b_cross 用の LT 角：CS 軸から見た探査機の方位を太陽基準で測る
+        # （MLT は JSO の探査機の LT。軸から遠い場所では 2*pi*MLT/24 と一致する）
+        x3, y3, _ = self.R_cs_2_sys3() @ np.array(
+            [rho_cs*math.cos(phi_cs), rho_cs*math.sin(phi_cs), z_cs])
+        phi_sun = math.atan2(y3, x3) - (MLT-12.0)*np.pi/12.0   # 太陽の SIII 経度
+        s_cs = self.R_sys3_2_cs() @ np.array(
+            [math.cos(phi_sun), math.sin(phi_sun), 0.0])       # 太陽方向（CS 座標）
+        MLT_rad = phi_cs - math.atan2(s_cs[1], s_cs[0]) + np.pi
+
+        # z profile of b_cross
+        if abs(z_cs) <= D:
+            b_cross = self.b1*z_cs*(3*D**2-z_cs**2)/(2*D**3)
+        else:
+            b_cross = np.sign(z_cs)*self.b1
+
+        b_phs = math.radians(self.MLTb*360.0/24.0)
+        b_cross_rho = b_cross*math.cos(MLT_rad-b_phs)
+        b_cross_phi = -b_cross*math.sin(MLT_rad-b_phs)
+
+        return b_cross_rho, b_cross_phi
 
     def _convert_coordinates(
             self,
@@ -388,13 +551,78 @@ class CSField():
 
         return: Magnetic field vector [T]
         """
-        B_x, B_y, B_z = self._B_vector_cylindrical(x, y, z, MLT)
+        x_cs, y_cs, z_cs = self._sys3_2_cs(
+            x,
+            y,
+            z,
+        )
+        rho_cs = np.sqrt(x_cs**2 + y_cs**2)
+        phi_cs = np.arctan2(y_cs, x_cs)
+
+        B_x, B_y, B_z = self._B_vector_cylindrical(
+            x,
+            y,
+            z,
+            MLT
+        )
 
         return self._convert_coordinates(
             B_x, B_y, B_z,
             x, y, z,
             output_coords
         )
+
+    def magnetic_field_v2(
+            self,
+            x,
+            y,
+            z,
+            MLT=0.0,
+            output_coords='cartesian'
+    ):
+        """
+        Args:
+            x (float): SIII right hand [RJ]
+            y (float): SIII right hand [RJ]
+            z (float): SIII right hand [RJ]
+            MLT (float): Magnetic local time [hr]
+            output_coords (str):
+                'cartesian', 'cylindrical', 'spherical' (all in the SIII right hand)
+                or 'current sheet' (in the current sheet coordinate)
+
+        return: Magnetic field vector [T]
+        """
+        x_cs, y_cs, z_cs = self._sys3_2_cs(
+            x,
+            y,
+            z,
+        )
+        rho_cs = math.sqrt(x_cs**2 + y_cs**2)
+        phi_cs = math.atan2(y_cs, x_cs)
+
+        B_rho_cs, B_phi_cs, B_z_cs = self._B_vector_cylindrical_v2(
+            rho_cs,
+            phi_cs,
+            z_cs,
+            MLT
+        )
+
+        if output_coords == 'current sheet':
+            return B_rho_cs, B_phi_cs, B_z_cs
+        else:
+            B_x, B_y, B_z = self._cs_2_sys3(
+                B_rho_cs,
+                B_phi_cs,
+                B_z_cs,
+                rho_cs,
+                phi_cs,
+            )
+
+            return self._convert_coordinates(
+                B_x, B_y, B_z,
+                x, y, z,
+                output_coords
+            )
 
     def I_rho_profile(
             self,
@@ -424,20 +652,15 @@ class CSField():
 
         return: Surface current density i_phi [A m-1]
         """
-        f1 = self.i_phi0*(rho_cs)/(((rho_cs)**2+(self.c1)**2)**(1.5))
-        f2 = self.i_phi0*(rho_cs)/(((rho_cs)**2+(self.c2)**2)**(1.5))
-        f3 = self.i_phi0*(rho_cs)/(((rho_cs)**2+(self.c3)**2)**(1.5))
+        i_phi0 = self.i_phi0 + self.a0*math.cos(np.pi*(MLT-self.MLT0)/12.0)
+        f1 = i_phi0*(rho_cs)/(((rho_cs)**2+(self.c1)**2)**(1.5))
+        f2 = i_phi0*(rho_cs)/(((rho_cs)**2+(self.c2)**2)**(1.5))
+        f3 = i_phi0*(rho_cs)/(((rho_cs)**2+(self.c3)**2)**(1.5))
         total = self.w1*f1+self.w2*f2+self.w3*f3
-        if self.w4 != 0.0:
-            f4 = self.i_phi0*(rho_cs)/(((rho_cs)**2+(self.c4)**2)**(1.5))
-            total += self.w4*f4
         if each_term:
             self.f1 = f1
             self.f2 = f2
             self.f3 = f3
-            if self.w4 != 0.0:
-                self.f4 = f4
-        total *= 1+self.a0*math.cos(2*np.pi*(MLT-self.MLT0)/24.0)
         return total
 
     def J_phi_Wang22(self, rho_cs, z, MLT):
