@@ -131,7 +131,7 @@ i_phi_fal = csfield.i_phi_profile(
     MLT=0.0,
     rho_cs=rho_cs_target,
 )   # [A m-1]
-f_z_fal = i_phi_fal*u_fal_m*(Brho0+Brho1)
+f_z_fal = -i_phi_fal*u_fal_m*(Brho0+Brho1)
 
 u_can_m = (1/(2*D_can*RJ))*np.ones(z_cs.size)
 sel = np.abs(z_cs/D_can) > 1
@@ -139,8 +139,30 @@ u_can_m[sel] *= 0.0
 i_phi_con20 = csfield.i_phi_Con20(
     rho_cs=rho_cs_target
 )    # [A m-1]
-f_z_can = i_phi_con20*u_can_m*(Brho0+Brho1_c)
-print(np.max(f_z_can))
+f_z_can = -i_phi_con20*u_can_m*(Brho0+Brho1_c)
+
+
+# ===========================================================
+# f_z(z)/(i_phi*B0/D_fal) [無次元]
+# f_z = -j_phi*B_rho^ext,  j_phi = i_phi*u(z)  (u は面積 1)
+#   -> f_z/(i_phi*B0/D_fal) = -D_fal*u(z)*(B_rho^ext/B0)
+# D_fal は 3 モデル共通の規格化に使う
+# FALCON, Con2020: B0 は各モデルの B_rho^ext の最大値
+# Harris: u = sech^2(z/L)/(2L), B_rho/B0 = tanh(z/L)  (i_phi, B0 の値は不要)
+# Harris 解には内部磁場がないので Brho0 (JRM33) は含めない
+# ===========================================================
+# Con2020 の端の不連続を正しく積分するため、細かい格子で計算する
+zf = np.linspace(-20, 20, 1500)     # [RJ]
+uf_fal = np.where(np.abs(zf) <= D_fal,
+                  (3/(4*D_fal))*(1-(zf/D_fal)**2), 0.0)           # [RJ-1]
+uf_can = np.where(np.abs(zf) <= D_can, 1/(2*D_can), 0.0)          # [RJ-1]
+uf_har = 1/(2*D_har*np.cosh(zf/D_har)**2)                         # [RJ-1]
+f_z_fal = -D_fal*uf_fal*np.interp(zf, z_cs, Brho1/np.max(Brho1))
+f_z_can = -D_fal*uf_can*np.interp(zf, z_cs, Brho1_c/np.max(Brho1_c))
+f_z_har = -D_fal*uf_har*np.tanh(zf/D_har)
+for name, f_ in (('FALCON', f_z_fal), ('Con2020', f_z_can)):
+    print(name, 'f_z/(i_phi*B0/D), relative L2 to Harris: %.2f'
+          % np.sqrt(np.sum((f_-f_z_har)**2)/np.sum(f_z_har**2)))
 
 
 # ===========================================================
@@ -150,7 +172,7 @@ F = ShareXaxis()
 F.fontsize = 21
 F.fontname = 'Liberation Sans Narrow'
 
-F.set_figparams(nrows=3, figsize=(5.5, 8.5), dpi='XL')
+F.set_figparams(nrows=3, figsize=(5.2, 8.5), dpi='XL')
 F.hspace = 0.18
 F.initialize()
 
@@ -162,50 +184,57 @@ F.set_xaxis(label=r'$z_{\rm cs}/D$',
 F.set_yaxis(ax_idx=0,
             label=r'$u(z_{\rm cs})/u(0)$',
             min=-0.05, max=1.05,
-            ticks=np.arange(0, 1+0.1, 0.2),
-            ticklabels=np.arange(0, 10+1, 2)/10,
-            minor_num=2,)
+            ticks=np.arange(0, 1+0.1, 0.25),
+            ticklabels=np.arange(0, 10+1, 2.5)/10,
+            minor_num=5,)
 F.set_yaxis(ax_idx=1,
             label=r'$B_{\rho_{\rm cs}}^{\rm ext}(z_{\rm cs})/B_0^{\rm ext}$',
             min=-1.08, max=1.08,
             ticks=np.arange(-1, 1+0.1, 0.5),
             ticklabels=np.arange(-10, 10+1, 5)/10,
-            minor_num=2,)
+            minor_num=5,)
 F.set_yaxis(ax_idx=2,
-            label=r'$f_{z_{\rm cs}}$ [$10^{-16}$ N m$^{-3}$]',
-            min=-1, max=1,
-            ticks=np.arange(-1, 1+0.1, 1),
-            ticklabels=np.arange(-1, 1+0.1, 1),
-            minor_num=2,)
+            label=r'$f_{z_{\rm cs}}/(i_\varphi B_0^{\rm ext}/D)$',
+            min=-0.701, max=0.701,
+            ticks=np.arange(-5, 5+1, 5)/10,
+            ticklabels=np.arange(-5, 5+1, 5)/10,
+            minor_num=5,)
 
 F.ax[0].plot(z_cs/D_fal, u_fal, linewidth=2.0,
              label='FALCON', zorder=2)
 F.ax[0].plot(z_cs/D_fal, u_can, linewidth=2.0,
-             label='Con2020', zorder=1)
+             linestyle=(0, (3, 1)), label='Con2020', zorder=1)
 F.plot(ax=F.ax[0], x=z_cs/D_fal, y=u_har,
        color=UC.green,
-       overlay=dict(color=UC.lightgreen, alpha=0.3, linestyle=(0, (4, 4))),
+       overlay=dict(color=UC.lightgreen, alpha=0.35, linestyle=(0, (4, 4))),
        linewidth=2.0,
        label='Harris model')
 
 F.ax[1].plot(z_cs/D_fal, Brho1/np.max(Brho1), linewidth=2.0,
              label='FALCON', zorder=2)
 F.ax[1].plot(z_cs/D_fal, Brho1_c/np.max(Brho1_c), linewidth=2.0,
-             label='Con2020', zorder=2)
+             linestyle=(0, (3, 1)), label='Con2020', zorder=2)
 F.plot(ax=F.ax[1], x=z_cs/D_fal, y=Brho1_har/np.max(Brho1_har),
        color=UC.green,
-       overlay=dict(color=UC.lightgreen, alpha=0.3, linestyle=(0, (4, 4))),
+       overlay=dict(color=UC.lightgreen, alpha=0.35, linestyle=(0, (4, 4))),
        linewidth=2.0,
        label='Harris model')
 
-F.ax[2].plot(z_cs/D_fal, f_z_fal*1E+16, linewidth=2.0,
+F.ax[2].plot(zf/D_fal, f_z_fal, linewidth=2.0,
              label='FALCON', zorder=2)
-F.ax[2].plot(z_cs/D_fal, f_z_can*1E+16, linewidth=1.0,
-             label='Con2020', zorder=2)
+F.ax[2].plot(zf/D_fal, f_z_can, linewidth=2.0,
+             linestyle=(0, (3, 1)), label='Con2020', zorder=1)
+F.plot(ax=F.ax[2], x=zf/D_fal, y=f_z_har,
+       color=UC.green,
+       overlay=dict(color=UC.lightgreen, alpha=0.35, linestyle=(0, (4, 4))),
+       linewidth=2.0,
+       label='Harris model')
 
 for i in range(3):
-    F.ax[i].axvline(x=0, linestyle=(0, (4, 4)),
-                    linewidth=1.0, color=UC.gray, zorder=0.1)
+    F.ax[i].axhline(y=0, linestyle=(0, (6, 3)),
+                    linewidth=0.9, color=UC.gray, zorder=0.1)
+    F.ax[i].axvline(x=0, linestyle=(0, (6, 3)),
+                    linewidth=0.9, color=UC.gray, zorder=0.1)
 
 F.ax[0].set_title(r'Compared with the Harris model', weight='bold')
 
