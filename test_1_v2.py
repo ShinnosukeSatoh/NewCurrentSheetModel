@@ -435,7 +435,7 @@ Bphi3_c = -Bx3_c*np.sin(phi2) + By3_c*np.cos(phi2)
 # |B1|の動径分布を描いてみる
 # ===========================================================
 F = ShareXaxis()
-F.fontsize = 21
+F.fontsize = 23
 F.fontname = 'Liberation Sans Narrow'
 
 F.set_figparams(nrows=1, figsize=(5.0, 4.5), dpi='XL')
@@ -454,10 +454,10 @@ F.set_xaxis(label=r'$\rho_{\rm cs}$ [$R_{\rm J}$]',
             minor_num=5)
 F.set_yaxis(ax_idx=0,
             label=r'[nT]',
-            min=-50, max=150.0,
-            ticks=np.linspace(-50, 150, 5),
-            ticklabels=np.linspace(-50, 150, 5, dtype=int),
-            minor_num=5,)
+            min=-60, max=180.0,
+            ticks=np.linspace(-60, 180, 5),
+            ticklabels=np.linspace(-60, 180, 5, dtype=int),
+            minor_num=6,)
 
 # FALCON (赤道)
 F.ax.plot(r0_arr/RJ,
@@ -467,7 +467,7 @@ F.ax.plot(r0_arr/RJ,
 F.ax.plot(r0_arr/RJ,
           Brho1*1E+9,
           color=UC.red,
-          linestyle=(5, (5, 5)),
+          linestyle=(5, (5, 4)),
           linewidth=1.9,)
 F.ax.plot(r0_arr/RJ,
           Bphi1*1E+9,
@@ -485,25 +485,25 @@ F.ax.plot(r0_arr/RJ,
           np.sqrt(Bx1_c**2+By1_c**2+Bz1_c**2),
           color='k',
           linewidth=1.75,
-          label=r'$|\delta B|$')
+          label=r'$|B^{\rm ext}|$')
 F.ax.plot(r0_arr/RJ,
           Brho1_c,
           color='k',
-          linestyle=(0, (5, 5)),
+          linestyle=(0, (5, 4)),
           linewidth=1.75,
-          label=r'$\delta B_{\rho_{\rm cs}}$')
+          label=r'$B_{\rho_{\rm cs}}^{\rm ext}$')
 F.ax.plot(r0_arr/RJ,
           Bphi1_c,
           color='k',
           linestyle='-.',
           linewidth=1.75,
-          label=r'$\delta B_{\varphi_{\rm cs}}$')
+          label=r'$B_{\varphi_{\rm cs}}^{\rm ext}$')
 F.ax.plot(r0_arr/RJ,
           Bz1_c,
           color='k',
           linestyle=(0, (2, 2)),
           linewidth=1.75,
-          label=r'$\delta B_{z_{\rm cs}}$')
+          label=r'$B_{z_{\rm cs}}^{\rm ext}$')
 
 F.ax.fill_between([0, 100], [-200, 0],
                   color=UC.lightgray,
@@ -512,7 +512,7 @@ F.ax.fill_between([0, 100], [-200, 0],
 F.ax.text(0.05, 0.05,
           'Red: FALCON',
           color=UC.red,
-          fontsize=F.fontsize*0.8,
+          fontsize=F.fontsize*0.7,
           fontweight='bold',
           verticalalignment='center',
           horizontalalignment='left',
@@ -521,7 +521,7 @@ F.ax.text(0.05, 0.05,
 F.ax.text(0.95, 0.05,
           'Black: Con2020',
           color='k',
-          fontsize=F.fontsize*0.8,
+          fontsize=F.fontsize*0.7,
           fontweight='bold',
           verticalalignment='center',
           horizontalalignment='right',
@@ -532,9 +532,9 @@ F.ax.set_title(r'$z_{\rm cs}=0$ $R_{\rm J}$ | Midnight')
 legend = F.legend(ax_idx=0,
                   ncol=1, markerscale=1.0,
                   loc='upper right',
-                  handlelength=2.2,
+                  handlelength=2.0,
                   textcolor=False,
-                  fontsize_scale=0.65,
+                  fontsize_scale=0.68,
                   handletextpad=0.4)
 legend_shadow(legend=legend, fig=F.fig, ax=F.ax, d=0.7)
 
@@ -604,7 +604,7 @@ plt.savefig('v2_J_phi.png', bbox_inches='tight')
 # |B1|の動径分布を描いてみる・赤道面とz=1RJ
 # ===========================================================
 F = ShareXaxis()
-F.fontsize = 21
+F.fontsize = 23
 F.fontname = 'Liberation Sans Narrow'
 
 F.set_figparams(nrows=1, figsize=(5.0, 4.5), dpi='XL')
@@ -623,10 +623,10 @@ F.set_xaxis(label=r'$\rho_{\rm cs}$ [$R_{\rm J}$]',
             minor_num=5)
 F.set_yaxis(ax_idx=0,
             label=r'[nT]',
-            min=-50, max=150.0,
-            ticks=np.linspace(-50, 150, 5),
-            ticklabels=np.linspace(-50, 150, 5, dtype=int),
-            minor_num=5,)
+            min=-60, max=180.0,
+            ticks=np.linspace(-60, 180, 5),
+            ticklabels=np.linspace(-60, 180, 5, dtype=int),
+            minor_num=6,)
 
 # FALCON (赤道)
 F.ax.plot(rho1_arr/RJ,
@@ -636,7 +636,7 @@ F.ax.plot(rho1_arr/RJ,
 F.ax.plot(rho1_arr/RJ,
           Brho2*1E+9,
           color=UC.red,
-          linestyle=(0, (5, 5)),
+          linestyle=(0, (5, 4)),
           linewidth=1.9,)
 F.ax.plot(rho1_arr/RJ,
           Bphi2*1E+9,
@@ -654,25 +654,25 @@ F.ax.plot(rho1_arr/RJ,
           np.sqrt(Bx2_c**2+By2_c**2+Bz2_c**2),
           color='k',
           linewidth=1.75,
-          label=r'$|\delta B|$')
+          label=r'$|B^{\rm ext}|$')
 F.ax.plot(rho1_arr/RJ,
           Brho2_c,
           color='k',
-          linestyle=(0, (5, 5)),
+          linestyle=(0, (5, 4)),
           linewidth=1.75,
-          label=r'$\delta B_{\rho_{\rm cs}}$')
+          label=r'$B_{\rho_{\rm cs}}^{\rm ext}$')
 F.ax.plot(rho1_arr/RJ,
           Bphi2_c,
           color='k',
           linestyle='-.',
           linewidth=1.75,
-          label=r'$\delta B_{\varphi_{\rm cs}}$')
+          label=r'$B_{\varphi_{\rm cs}}^{\rm ext}$')
 F.ax.plot(rho1_arr/RJ,
           Bz2_c,
           color='k',
           linestyle=(0, (2, 2)),
           linewidth=1.75,
-          label=r'$\delta B_{z_{\rm cs}}$')
+          label=r'$B_{z_{\rm cs}}^{\rm ext}$')
 
 F.ax.fill_between([0, 100], [-200, 0],
                   color=UC.lightgray,
@@ -681,7 +681,7 @@ F.ax.fill_between([0, 100], [-200, 0],
 F.ax.text(0.05, 0.05,
           'Red: FALCON',
           color=UC.red,
-          fontsize=F.fontsize*0.8,
+          fontsize=F.fontsize*0.7,
           fontweight='bold',
           verticalalignment='center',
           horizontalalignment='left',
@@ -690,7 +690,7 @@ F.ax.text(0.05, 0.05,
 F.ax.text(0.95, 0.05,
           'Black: Con2020',
           color='k',
-          fontsize=F.fontsize*0.8,
+          fontsize=F.fontsize*0.7,
           fontweight='bold',
           verticalalignment='center',
           horizontalalignment='right',
@@ -701,9 +701,9 @@ F.ax.set_title(r'$z_{\rm cs}=2.0$ $R_{\rm J}$ | Midnight')
 legend = F.legend(ax_idx=0,
                   ncol=1, markerscale=1.0,
                   loc='upper right',
-                  handlelength=2.2,
+                  handlelength=2.0,
                   textcolor=False,
-                  fontsize_scale=0.65,
+                  fontsize_scale=0.68,
                   handletextpad=0.4)
 legend_shadow(legend=legend, fig=F.fig, ax=F.ax, d=0.7)
 
@@ -714,7 +714,7 @@ plt.savefig('v2_B1_norm_z_1RJ.pdf', bbox_inches='tight')
 # B1_phiのMLT分布を描いてみる
 # ===========================================================
 F = ShareXaxis()
-F.fontsize = 21
+F.fontsize = 23
 F.fontname = 'Liberation Sans Narrow'
 
 F.set_figparams(nrows=1, figsize=(5.0, 4.5), dpi='XL')
@@ -762,7 +762,7 @@ plt.savefig('v2_B1_sweptback_15rj.pdf', bbox_inches='tight')
 # B1_rhoのMLT分布を描いてみる
 # ===========================================================
 F = ShareXaxis()
-F.fontsize = 21
+F.fontsize = 23
 F.fontname = 'Liberation Sans Narrow'
 
 F.set_figparams(nrows=1, figsize=(5.0, 4.5), dpi='XL')
@@ -788,7 +788,7 @@ F.set_yaxis(ax_idx=0,
 
 # FALCON
 F.ax.plot(MLT2, Brho3, linewidth=2.0, color=UC.red,
-          linestyle=(0, (5, 5)),)
+          linestyle=(0, (5, 4)),)
 F.ax.plot(MLT2, Bphi3, linewidth=2.0, color=UC.red,
           linestyle='-.',)
 F.ax.plot(MLT2, Bz3, linewidth=2.0, color=UC.red,
@@ -797,14 +797,14 @@ print('Bz3 max MLT:', MLT2[np.argmax(Bz3)])
 
 # Con2020
 F.ax.axhline(y=Brho3_c, linewidth=2.0, color='k',
-             linestyle=(0, (5, 5)),
-             label=r'$\delta B_{\rho_{\rm cs}}$')
+             linestyle=(0, (5, 4)),
+             label=r'$B_{\rho_{\rm cs}}^{\rm ext}$')
 F.ax.axhline(y=Bphi3_c, linewidth=2.0, color='k',
              linestyle='-.',
-             label=r'$\delta B_{\varphi_{\rm cs}}$')
+             label=r'$B_{\varphi_{\rm cs}}^{\rm ext}$')
 F.ax.axhline(y=Bz3_c, linewidth=2.0, color='k',
              linestyle=(0, (2, 2)),
-             label=r'$\delta B_{z_{\rm cs}}$')
+             label=r'$B_{z_{\rm cs}}^{\rm ext}$')
 
 F.ax.fill_between([0, 100], [-200, 0],
                   color=UC.lightgray,
@@ -813,7 +813,7 @@ F.ax.fill_between([0, 100], [-200, 0],
 F.ax.text(0.05, 0.05,
           'Red: FALCON',
           color=UC.red,
-          fontsize=F.fontsize*0.8,
+          fontsize=F.fontsize*0.7,
           fontweight='bold',
           verticalalignment='center',
           horizontalalignment='left',
@@ -822,7 +822,7 @@ F.ax.text(0.05, 0.05,
 F.ax.text(0.95, 0.05,
           'Black: Con2020',
           color='k',
-          fontsize=F.fontsize*0.8,
+          fontsize=F.fontsize*0.7,
           fontweight='bold',
           verticalalignment='center',
           horizontalalignment='right',
@@ -834,9 +834,9 @@ F.ax.set_title(
 legend = F.legend(ax_idx=0,
                   ncol=3, markerscale=1.0,
                   bbox_to_anchor=(1.05, 1.0),
-                  handlelength=2.3,
+                  handlelength=2.0,
                   textcolor=False,
-                  fontsize_scale=0.65,
+                  fontsize_scale=0.68,
                   handletextpad=0.4)
 legend_shadow(legend=legend, fig=F.fig, ax=F.ax, d=0.7)
 
@@ -847,7 +847,7 @@ plt.savefig('v2_B1_lobe_15rj.pdf', bbox_inches='tight')
 # B1_phiのMLT分布を描いてみる
 # ===========================================================
 F = ShareXaxis()
-F.fontsize = 21
+F.fontsize = 23
 F.fontname = 'Liberation Sans Narrow'
 
 F.set_figparams(nrows=1, figsize=(5.0, 4.5), dpi='XL')

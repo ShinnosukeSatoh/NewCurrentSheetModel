@@ -122,27 +122,6 @@ Brho1_har = np.tanh(z_cs / D_har)
 
 
 # ===========================================================
-# f_z(z)
-# ===========================================================
-u_fal_m = (3/(4*D_fal*RJ))*(1-(z_cs/D_fal)**2)    # [m-1]
-sel = np.abs(z_cs/D_fal) > 1
-u_fal_m[sel] *= 0.0
-i_phi_fal = csfield.i_phi_profile(
-    MLT=0.0,
-    rho_cs=rho_cs_target,
-)   # [A m-1]
-f_z_fal = -i_phi_fal*u_fal_m*(Brho0+Brho1)
-
-u_can_m = (1/(2*D_can*RJ))*np.ones(z_cs.size)
-sel = np.abs(z_cs/D_can) > 1
-u_can_m[sel] *= 0.0
-i_phi_con20 = csfield.i_phi_Con20(
-    rho_cs=rho_cs_target
-)    # [A m-1]
-f_z_can = -i_phi_con20*u_can_m*(Brho0+Brho1_c)
-
-
-# ===========================================================
 # f_z(z)/(i_phi*B0/D_fal) [無次元]
 # f_z = -j_phi*B_rho^ext,  j_phi = i_phi*u(z)  (u は面積 1)
 #   -> f_z/(i_phi*B0/D_fal) = -D_fal*u(z)*(B_rho^ext/B0)
@@ -172,7 +151,7 @@ F = ShareXaxis()
 F.fontsize = 21
 F.fontname = 'Liberation Sans Narrow'
 
-F.set_figparams(nrows=3, figsize=(5.2, 8.5), dpi='XL')
+F.set_figparams(nrows=3, figsize=(5.2, 8.4), dpi='XL')
 F.hspace = 0.18
 F.initialize()
 
@@ -188,22 +167,22 @@ F.set_yaxis(ax_idx=0,
             ticklabels=np.arange(0, 10+1, 2.5)/10,
             minor_num=5,)
 F.set_yaxis(ax_idx=1,
-            label=r'$B_{\rho_{\rm cs}}^{\rm ext}(z_{\rm cs})/B_0^{\rm ext}$',
+            label=r'$B_{\rho_{\rm cs}}^{\rm ext}(z_{\rm cs})/B_0$',
             min=-1.08, max=1.08,
             ticks=np.arange(-1, 1+0.1, 0.5),
             ticklabels=np.arange(-10, 10+1, 5)/10,
             minor_num=5,)
 F.set_yaxis(ax_idx=2,
-            label=r'$f_{z_{\rm cs}}/(i_\varphi B_0^{\rm ext}/D)$',
-            min=-0.701, max=0.701,
-            ticks=np.arange(-5, 5+1, 5)/10,
-            ticklabels=np.arange(-5, 5+1, 5)/10,
-            minor_num=5,)
+            label=r'$f_{z_{\rm cs}}/(i_\varphi B_0/D)$',
+            min=-0.8, max=0.8,
+            ticks=np.arange(-8, 8+1, 4)/10,
+            ticklabels=np.arange(-8, 8+1, 4)/10,
+            minor_num=4,)
 
 F.ax[0].plot(z_cs/D_fal, u_fal, linewidth=2.0,
              label='FALCON', zorder=2)
 F.ax[0].plot(z_cs/D_fal, u_can, linewidth=2.0,
-             linestyle=(0, (3, 1)), label='Con2020', zorder=1)
+             linestyle=(0, (3, 1.5)), label='Con2020', zorder=1)
 F.plot(ax=F.ax[0], x=z_cs/D_fal, y=u_har,
        color=UC.green,
        overlay=dict(color=UC.lightgreen, alpha=0.35, linestyle=(0, (4, 4))),
@@ -213,7 +192,7 @@ F.plot(ax=F.ax[0], x=z_cs/D_fal, y=u_har,
 F.ax[1].plot(z_cs/D_fal, Brho1/np.max(Brho1), linewidth=2.0,
              label='FALCON', zorder=2)
 F.ax[1].plot(z_cs/D_fal, Brho1_c/np.max(Brho1_c), linewidth=2.0,
-             linestyle=(0, (3, 1)), label='Con2020', zorder=2)
+             linestyle=(0, (3, 1.5)), label='Con2020', zorder=2)
 F.plot(ax=F.ax[1], x=z_cs/D_fal, y=Brho1_har/np.max(Brho1_har),
        color=UC.green,
        overlay=dict(color=UC.lightgreen, alpha=0.35, linestyle=(0, (4, 4))),
@@ -223,7 +202,7 @@ F.plot(ax=F.ax[1], x=z_cs/D_fal, y=Brho1_har/np.max(Brho1_har),
 F.ax[2].plot(zf/D_fal, f_z_fal, linewidth=2.0,
              label='FALCON', zorder=2)
 F.ax[2].plot(zf/D_fal, f_z_can, linewidth=2.0,
-             linestyle=(0, (3, 1)), label='Con2020', zorder=1)
+             linestyle=(0, (3, 1.5)), label='Con2020', zorder=1)
 F.plot(ax=F.ax[2], x=zf/D_fal, y=f_z_har,
        color=UC.green,
        overlay=dict(color=UC.lightgreen, alpha=0.35, linestyle=(0, (4, 4))),
@@ -243,8 +222,8 @@ legend = F.legend(ax_idx=1,
                   loc='lower right',
                   handlelength=1.6,
                   textcolor=False,
-                  fontsize_scale=0.65,
+                  fontsize_scale=0.7,
                   handletextpad=0.4)
 legend_shadow(legend=legend, fig=F.fig, ax=F.ax[0], d=0.7)
 
-plt.savefig('img/harris_sheet/001.png', bbox_inches='tight')
+plt.savefig('img/harris_sheet/001.pdf', bbox_inches='tight')
